@@ -1,0 +1,96 @@
+.dev-menu {
+  position: fixed;
+  left: 16px;
+  bottom: 96px;
+  z-index: 80;
+  font-family: "Segoe UI", system-ui, sans-serif;
+  pointer-events: auto;
+}
+
+.dev-menu__toggle {
+  min-width: 86px;
+  padding: 7px 10px;
+  color: #9cf07a;
+  font: 800 10px/1 "Segoe UI", system-ui, sans-serif;
+  letter-spacing: 0.12em;
+  background: rgba(6, 10, 7, 0.88);
+  border: 1px solid rgba(156, 240, 122, 0.45);
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.dev-menu__toggle.is-active {
+  color: #08130a;
+  background: #9cf07a;
+}
+
+.dev-menu__panel {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  width: 230px;
+  margin-bottom: 6px;
+  padding: 10px;
+  color: #d8e8db;
+  background: rgba(6, 10, 7, 0.94);
+  border: 1px solid rgba(156, 240, 122, 0.3);
+  border-radius: 8px;
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.5);
+}
+
+.dev-menu__panel.is-hidden {
+  display: none;
+}
+
+.dev-menu__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  padding-bottom: 4px;
+  border-bottom: 1px solid rgba(156, 240, 122, 0.16);
+}
+
+.dev-menu__head strong {
+  color: #9cf07a;
+  font-size: 11px;
+  letter-spacing: 0.14em;
+}
+
+.dev-menu__head span {
+  color: #7e9682;
+  font-size: 9px;
+}
+
+.dev-menu__panel button {
+  padding: 6px 8px;
+  color: #d8e8db;
+  font: 600 11px/1.2 "Segoe UI", system-ui, sans-serif;
+  text-align: left;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(120, 160, 128, 0.2);
+  border-radius: 5px;
+  cursor: pointer;
+}
+
+.dev-menu__panel button:hover {
+  background: rgba(156, 240, 122, 0.12);
+  border-color: rgba(156, 240, 122, 0.4);
+}
+
+.dev-menu__section {
+  margin-top: 3px;
+  color: #7e9682;
+  font-size: 9px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.dev-menu__bosses {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+}
+
+.dev-menu__bosses button {
+  font-size: 10px;
+}

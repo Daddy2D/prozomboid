@@ -1,0 +1,9 @@
+export {
+  browserLocale,
+  normalizeLocale,
+  type Locale,
+  type Platform,
+  type PlatformKind,
+} from './Platform';
+export { WebPlatform } from './WebPlatform';
+export { createPlatform, YandexPlatform } from './YandexPlatform';
