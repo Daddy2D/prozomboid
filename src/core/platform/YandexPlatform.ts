@@ -1,3 +1,4 @@
+import { noopAds } from '@/core/platform/Ads';
 import { noopPlatformServices } from '@/core/platform/Social';
 import type { StorageLike } from '@/core/storage/StorageLike';
 import {
@@ -96,6 +97,7 @@ async function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {
 export class YandexPlatform implements Platform {
   readonly kind = 'yandex' as const;
   readonly services = noopPlatformServices();
+  readonly ads = noopAds();
   private readySent = false;
 
   private constructor(

@@ -1,3 +1,4 @@
+import { noopAds } from '@/core/platform/Ads';
 import { noopPlatformServices } from '@/core/platform/Social';
 import type { StorageLike } from '@/core/storage/StorageLike';
 import {
@@ -12,6 +13,7 @@ export class WebPlatform implements Platform {
   readonly locale: Locale = browserLocale();
   readonly storage: StorageLike = window.localStorage;
   readonly services = noopPlatformServices();
+  readonly ads = noopAds();
 
   private readonly pauseListeners = new Set<() => void>();
   private readonly resumeListeners = new Set<() => void>();

@@ -1,9 +1,10 @@
+import type { PlatformAds } from '@/core/platform/Ads';
 import type { PlatformServices } from '@/core/platform/Social';
 import type { StorageLike } from '@/core/storage/StorageLike';
 
 export type Locale = 'ru' | 'en' | 'tr';
 
-export type PlatformKind = 'yandex' | 'web';
+export type PlatformKind = 'vk' | 'yandex' | 'web';
 
 /**
  * Platform boundary. Gameplay and UI only see this interface, so the same
@@ -15,6 +16,8 @@ export interface Platform {
   readonly storage: StorageLike;
   /** Optional native achievements, leaderboards and cloud saves. */
   readonly services: PlatformServices;
+  /** Optional rewarded ads. */
+  readonly ads: PlatformAds;
   /** LoadingAPI.ready(): all resources loaded, menu is interactive. */
   ready(): void;
   gameplayStart(): void;
