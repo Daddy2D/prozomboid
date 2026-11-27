@@ -7,6 +7,8 @@ import {
   type Platform,
 } from './Platform';
 import { WebPlatform } from './WebPlatform';
+import { connectVkBridge, parseVkLaunch } from './VkBridge';
+import { VkPlatform } from './VkPlatform';
 
 interface YandexSdk {
   environment?: { i18n?: { lang?: string } };
@@ -146,8 +148,16 @@ export class YandexPlatform implements Platform {
   }
 }
 
-/** Creates a Yandex platform when the SDK is available, otherwise web mode. */
+/** Creates a VK platform when the game was launched inside VK, otherwise Yandex or web. */
 export async function createPlatform(): Promise<Platform> {
+  const launch = parseVkLaunch(window.location.search);
+  if (launch) {
+    const bridge = await connectVkBridge();
+    if (bridge) {
+      return VkPlatform.create(bridge, launch, window.localStorage);
+    }
+  }
+
   try {
     await loadSdkScript();
     if (!window.YaGames) throw new Error('YaGames is not defined');
