@@ -3,6 +3,11 @@ import type { GameEvent } from '@/core/events/GameEvents';
 import { Input } from '@/core/input/Input';
 import { GameLoop } from '@/core/loop/GameLoop';
 import type { Platform } from '@/core/platform';
+import {
+  RewardedOffers,
+  type AdLimits,
+  type AdOffer,
+} from '@/game/rewards/RewardedOffers';
 import { previousUtcDateKey } from '@/core/save/Daily';
 import type { GameMode } from '@/core/save/GameMode';
 import { SaveStore, type SaveData } from '@/core/save/SaveStore';
@@ -30,6 +35,7 @@ type GameState =
   | 'playing'
   | 'paused'
   | 'levelup'
+  | 'reviveOffer'
   | 'taskReward'
   | 'victory'
   | 'gameover';
@@ -60,11 +66,15 @@ export class Game {
   private settingsFrom: 'menu' | 'paused' = 'menu';
   private codexSaveAt = 0;
   private lastHudUpdate = 0;
+  private readonly offers: RewardedOffers;
+  private lastRunGold = 0;
+  private goldDoubled = false;
 
   constructor(canvas: HTMLCanvasElement, uiRoot: HTMLElement, platform: Platform) {
     this.platform = platform;
     this.canvas = canvas;
     this.saveStore = new SaveStore(platform.storage);
+    this.offers = new RewardedOffers(platform.ads);
     this.renderer = new Renderer(canvas);
     canvas.addEventListener('pointerdown', this.handleFieldPointer);
 
@@ -85,6 +95,8 @@ export class Game {
       onRestart: () => this.startRun(this.currentStage, this.mode),
       onResume: () => this.resume(),
       onChooseUpgrade: (id) => this.chooseUpgrade(id),
+      onAdRevive: () => void this.handleAdRevive(),
+      onAdReviveSkip: () => this.handleAdReviveSkip(),
       onOpenShop: () => this.openShop(),
       onCloseShop: () => this.returnToMenu(),
       onBuyMeta: (id) => this.buyMeta(id),
@@ -868,7 +880,13 @@ export class Game {
       } else if (this.simulation.phase === 'victory') {
         this.finishVictory();
       } else if (this.simulation.phase === 'dead') {
-        this.finishRun();
+        if (this.canOffer('revive')) {
+          this.state = 'reviveOffer';
+          this.setGameplay(false);
+          this.ui.showReviveOffer();
+        } else {
+          this.finishRun();
+        }
       }
     }
 
@@ -880,7 +898,50 @@ export class Game {
     this.simulation.run.codexDirty = false;
   }
 
+  private today(): string {
+    return new Date().toISOString().slice(0, 10);
+  }
+
+  private adLimits(): AdLimits {
+    const save = this.saveStore.load();
+    const run = this.simulation.run;
+    return {
+      earnedGold: this.lastRunGold,
+      goldDoubled: this.goldDoubled,
+      rerollUsed: run.rerollUsed,
+      adReviveUsed: run.adReviveUsed,
+      secondWindReady: run.abilities.has('revive') && !run.reviveUsed,
+      chevrons: save.chevrons,
+      lastChevronDate: save.lastAdChevronDate,
+    };
+  }
+
+  private canOffer(offer: AdOffer): boolean {
+    return this.offers.canOffer(offer, this.adLimits(), this.today());
+  }
+
+  private async handleAdRevive(): Promise<void> {
+    if (!(await this.offers.claim('revive'))) {
+      this.finishRun();
+      return;
+    }
+    this.simulation.revivePlayer();
+    if (this.simulation.phase !== 'running') {
+      this.finishRun();
+      return;
+    }
+    this.state = 'playing';
+    this.ui.showPlaying();
+    this.setGameplay(true);
+    this.audio.playMusic('in_game');
+  }
+
+  private handleAdReviveSkip(): void {
+    this.finishRun();
+  }
+
   private finishRun(): void {
+    this.goldDoubled = false;
     const beforeAchievements = this.saveStore.load();
     const run = this.simulation.run;
     const earned =
@@ -894,6 +955,7 @@ export class Game {
       this.mode === 'light' ? 0 : run.time,
       this.mode === 'light' ? 0 : run.kills,
     );
+    this.lastRunGold = earned;
     this.persistCodex();
     const saved = this.updateDailyProgress();
     this.notifyAchievements(beforeAchievements, saved);

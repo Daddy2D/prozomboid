@@ -45,6 +45,8 @@ export interface UiCallbacks {
   onRestart(): void;
   onResume(): void;
   onChooseUpgrade(id: string): void;
+  onAdRevive(): void;
+  onAdReviveSkip(): void;
   onOpenShop(): void;
   onCloseShop(): void;
   onBuyMeta(id: string): void;
@@ -115,6 +117,7 @@ type ScreenName =
   | 'shop'
   | 'pause'
   | 'levelup'
+  | 'revive'
   | 'gameover'
   | 'victory'
   | 'settings'
@@ -498,6 +501,16 @@ export class Ui {
         </div>
       </section>
 
+      <section class="screen screen--revive is-hidden" data-screen="revive">
+        <div class="panel panel--revive ds-hud">
+          <p class="eyebrow eyebrow--danger" data-i18n="revive.eyebrow">Второй шанс</p>
+          <h2 data-i18n="revive.title">Ещё не конец</h2>
+          <p class="muted" data-i18n="revive.text">Один раз за забег можно вернуться в бой с половиной здоровья.</p>
+          <button class="btn btn--primary" data-action="ad-revive" type="button" data-i18n="revive.watch">Смотреть рекламу → вернуться в бой</button>
+          <button class="btn btn--ghost" data-action="ad-revive-skip" type="button" data-i18n="revive.finish">Завершить забег</button>
+        </div>
+      </section>
+
       <section class="screen screen--gameover is-hidden" data-screen="gameover">
         <div class="panel panel--gameover">
           <p class="eyebrow eyebrow--danger" data-i18n="gameover.eyebrow">Вылазка окончена</p>
@@ -829,6 +842,7 @@ export class Ui {
       shop: element(this.root, '[data-screen="shop"]'),
       pause: element(this.root, '[data-screen="pause"]'),
       levelup: element(this.root, '[data-screen="levelup"]'),
+      revive: element(this.root, '[data-screen="revive"]'),
       gameover: element(this.root, '[data-screen="gameover"]'),
       victory: element(this.root, '[data-screen="victory"]'),
       settings: element(this.root, '[data-screen="settings"]'),
@@ -867,6 +881,18 @@ export class Ui {
     element<HTMLElement>(this.root, '[data-action="restart"]').addEventListener('click', () => {
       this.callbacks.onRestart();
     });
+    element<HTMLElement>(this.root, '[data-action="ad-revive"]').addEventListener(
+      'click',
+      () => {
+        this.callbacks.onAdRevive();
+      },
+    );
+    element<HTMLElement>(this.root, '[data-action="ad-revive-skip"]').addEventListener(
+      'click',
+      () => {
+        this.callbacks.onAdReviveSkip();
+      },
+    );
     element<HTMLElement>(this.root, '[data-action="resume"]').addEventListener('click', () => {
       this.callbacks.onResume();
     });
@@ -1101,6 +1127,9 @@ export class Ui {
         break;
       case 'levelup':
         this.showLevelUp(this.lastOffers, this.lastLevel, this.lastVariant);
+        break;
+      case 'revive':
+        this.showReviveOffer();
         break;
       case 'gameover':
         if (this.lastGameOver) this.showGameOver(this.lastGameOver);
@@ -2003,6 +2032,10 @@ export class Ui {
 
   showTaskReward(offers: UpgradeOffer[]): void {
     this.showLevelUp(offers, 0, 'taskReward');
+  }
+
+  showReviveOffer(): void {
+    this.showOnly('revive');
   }
 
   showGameOver(summary: GameOverSummary): void {

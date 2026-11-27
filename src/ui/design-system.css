@@ -76,3 +76,27 @@
   --container-gutter-tablet: 24px;
   --container-gutter-phone: 16px;
 }
+
+.panel--revive {
+  width: min(460px, 100%);
+  padding: var(--space-6);
+  color: var(--fg);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  box-shadow: var(--elev-raised);
+  text-align: center;
+}
+.panel--revive h2 {
+  margin: var(--space-1) 0 var(--space-3);
+  font-family: var(--font-display);
+}
+.panel--revive .muted {
+  color: var(--fg-2);
+}
+.panel--revive .btn {
+  display: block;
+  width: 100%;
+  margin-top: var(--space-3);
+}
+
