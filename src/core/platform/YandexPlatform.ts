@@ -8,6 +8,7 @@ import {
 } from './Platform';
 import { WebPlatform } from './WebPlatform';
 import { connectVkBridge, parseVkLaunch } from './VkBridge';
+import { createVkSaveStorage } from './VkSaveStorage';
 import { VkPlatform } from './VkPlatform';
 
 interface YandexSdk {
@@ -154,7 +155,11 @@ export async function createPlatform(): Promise<Platform> {
   if (launch) {
     const bridge = await connectVkBridge();
     if (bridge) {
-      return VkPlatform.create(bridge, launch, window.localStorage);
+      return VkPlatform.create(
+        bridge,
+        launch,
+        await createVkSaveStorage(bridge, { fallback: window.localStorage }),
+      );
     }
   }
 
