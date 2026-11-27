@@ -4,6 +4,7 @@ dist-ssr
 *.local
 .env
 .env.*
+!.env.vk
 *.log
 .DS_Store
 .vscode/*

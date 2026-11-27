@@ -8,6 +8,8 @@
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "build:yandex": "npm run build && node scripts/check-yandex-build.mjs",
+    "build:vk": "npm run typecheck && vite build --mode vk && node scripts/strip-vk-audio.mjs && node scripts/check-vk-build.mjs",
+    "deploy:vk": "npm run build:vk && vk-miniapps-deploy",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
     "test": "vitest run"
