@@ -1,3 +1,6 @@
+/** Support channel shown in settings; required by VK moderation. Replace before submitting. */
+export const SUPPORT_EMAIL = 'support@example.com';
+
 export const TICK_RATE = 60;
 export const FIXED_DT = 1 / TICK_RATE;
 /** Never simulate more than 250ms of backlog in one frame. */

@@ -1,3 +1,4 @@
+import { SUPPORT_EMAIL } from '@/app/config';
 import type { ClassId } from '@/core/save/ClassId';
 import type { CodexData } from '@/core/save/Codex';
 import type { GameMode } from '@/core/save/GameMode';
@@ -756,6 +757,15 @@ export class Ui {
             <p class="muted" data-i18n="settings.resetHint">Полный сброс удалит монеты, улучшения, достижения, кодекс и ежедневный прогресс.</p>
             <button class="btn btn--danger" data-action="reset-progress" type="button" data-i18n="settings.reset">Сбросить весь прогресс</button>
           </div>
+          <div class="settings-support ds-hud">
+            <p class="eyebrow" data-i18n="support.title">Поддержка</p>
+            <p class="muted" data-i18n="support.note">Нашли баг или есть вопрос — напишите нам.</p>
+            <div class="settings-support__row">
+              <code data-support-email>support@example.com</code>
+              <button class="btn btn--ghost" data-action="copy-support" type="button" data-i18n="support.copy">Скопировать</button>
+              <a class="btn btn--ghost" data-support-mail href="mailto:support@example.com" data-i18n="support.write">Написать</a>
+            </div>
+          </div>
           <button class="btn btn--primary" data-action="close-settings" type="button" data-i18n="settings.close">Готово</button>
         </div>
       </section>
@@ -944,6 +954,16 @@ export class Ui {
         this.callbacks.onSkipTutorial();
       },
     );
+    element<HTMLElement>(this.root, '[data-action="copy-support"]').addEventListener(
+      'click',
+      () => {
+        void this.copySupportEmail();
+      },
+    );
+    const supportEmail = element(this.root, '[data-support-email]');
+    supportEmail.textContent = SUPPORT_EMAIL;
+    const supportMail = element<HTMLAnchorElement>(this.root, '[data-support-mail]');
+    supportMail.href = `mailto:${SUPPORT_EMAIL}`;
     element<HTMLElement>(this.root, '[data-action="resume"]').addEventListener('click', () => {
       this.callbacks.onResume();
     });
@@ -2109,6 +2129,15 @@ export class Ui {
 
   hideTutorialHint(): void {
     this.tutorialRoot.classList.add('is-hidden');
+  }
+
+  private async copySupportEmail(): Promise<void> {
+    try {
+      await navigator.clipboard.writeText(SUPPORT_EMAIL);
+      this.showToast(this.t('support.copied'), 'reward');
+    } catch {
+      this.showToast(this.t('support.copyFailed'), 'danger');
+    }
   }
 
   updateGameOverGold(totalGold: number, earned: number): void {
