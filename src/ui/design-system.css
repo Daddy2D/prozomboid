@@ -1,0 +1,78 @@
+/* Project binding for the active design package (docs/design/tokens.css, "hud").
+ * Scoped to .ds-hud so the existing dossier screens in src/style.css are not
+ * repainted: seven names (--bg, --muted, --accent, --danger, --font-*) would
+ * otherwise override the game palette globally.
+ * Colors, fonts and the accent are mapped to the game's own palette; spacing,
+ * type scale, radii, elevation and motion follow the package. */
+
+.ds-hud {
+  /* palette — mapped to the game */
+  --bg: #0b0e0d;
+  --surface: #14170e;
+  --surface-warm: #1c1f14;
+  --fg: #e6ddc4;
+  --fg-2: #c9c0a8;
+  --muted: #9a9b8c;
+  --meta: #d8a544;
+  --border: #3a3a31;
+  --border-soft: #2a2c24;
+  --accent: #f26a2e;
+  --accent-on: #171913;
+  --accent-hover: color-mix(in oklab, var(--accent), black 8%);
+  --accent-active: color-mix(in oklab, var(--accent), black 14%);
+  --success: #7fa3a0;
+  --warn: #d8a544;
+  --danger: #b3261e;
+
+  /* typography */
+  --font-display: "Montserrat", "Arial", sans-serif;
+  --font-body: "IBM Plex Sans", "Segoe UI", sans-serif;
+  --font-mono: "IBM Plex Mono", "Consolas", monospace;
+  --text-xs: 11px;
+  --text-sm: 12px;
+  --text-base: 14px;
+  --text-lg: 16px;
+  --text-xl: 20px;
+  --text-2xl: 28px;
+  --text-3xl: 40px;
+  --text-4xl: 56px;
+  --leading-body: 1.45;
+  --leading-tight: 1.06;
+  --tracking-display: -0.025em;
+
+  /* spacing */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-12: 48px;
+  --section-y-desktop: 80px;
+  --section-y-tablet: 60px;
+  --section-y-phone: 42px;
+
+  /* shape */
+  --radius-sm: 10px;
+  --radius-md: 16px;
+  --radius-lg: 24px;
+  --radius-pill: 9999px;
+
+  /* elevation */
+  --elev-flat: none;
+  --elev-ring: 0 0 0 1px var(--border);
+  --elev-raised: 0 24px 72px rgba(0, 0, 0, 0.42);
+  --focus-ring: 0 0 0 4px rgba(242, 106, 46, 0.28);
+
+  /* motion */
+  --motion-fast: 100ms;
+  --motion-base: 180ms;
+  --ease-standard: cubic-bezier(0.2, 0, 0, 1);
+
+  /* layout */
+  --container-max: 1280px;
+  --container-gutter-desktop: 36px;
+  --container-gutter-tablet: 24px;
+  --container-gutter-phone: 16px;
+}

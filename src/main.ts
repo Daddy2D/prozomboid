@@ -4,6 +4,7 @@ import '@fontsource/ibm-plex-sans/400.css';
 import '@fontsource/ibm-plex-sans/600.css';
 import '@fontsource/ibm-plex-mono/500.css';
 import './style.css';
+import './ui/design-system.css';
 import { Game } from './app/Game';
 import { createPlatform } from './core/platform';
 
