@@ -20,6 +20,7 @@
 - Все новые строки UI — в `src/ui/i18n.ts` на RU, EN, TR.
 - Секретов в репозитории нет; `app_id` публичен и коммитится, ключ деплоя — локально.
 - Веб-сборка остаётся статикой с относительными путями; VK-архив без медиафайлов.
+- Новые экраны (воскрешение, обучение, поддержка) используют только переменные `.ds-hud`; существующие экраны не перекрашиваются.
 - Коммиты: `тип: что сделал` (`feat`, `fix`, `test`, `chore`, `docs`).
 
 ## Review Focus
@@ -44,6 +45,41 @@
 - `src/game/tutorial/Tutorial.ts` — шаги обучения.
 - `src/core/audio/audioMode.ts` — режим аудио из окружения.
 - `scripts/strip-vk-audio.mjs`, `scripts/check-vk-build.mjs`, `vk-hosting-config.json`.
+
+---
+
+### Task 0: Токены дизайн-системы для новых экранов
+
+**Files:**
+- Create: `src/ui/design-system.css`
+- Modify: `src/main.ts`, `docs/design/README.md`, `.gitignore`
+- Test: нет (CSS); проверка — сборка и грепы
+
+**Interfaces:**
+- Produces: класс `.ds-hud` с 56 переменными из `docs/design/tokens.css`, цвета и шрифты замаплены на палитру игры.
+
+- [ ] **Step 1: Создай `src/ui/design-system.css`**
+
+Один блок `.ds-hud { … }` (не `:root`), все 56 имён из `docs/design/tokens.css`. Маппинг цветов на игру: `--bg: #0b0e0d`, `--surface: #14170e`, `--fg: #e6ddc4`, `--fg-2: #c9c0a8`, `--muted: #9a9b8c`, `--border: #3a3a31`, `--accent: #f26a2e`, `--accent-on: #171913`, `--success: #7fa3a0`, `--warn: #d8a544`, `--danger: #b3261e`; шрифты — Montserrat / IBM Plex Sans / IBM Plex Mono. Отступы, шкала текста, радиусы, тени и тайминги — как в источнике.
+
+- [ ] **Step 2: Подключи в `src/main.ts`**
+
+`import './ui/design-system.css';` сразу после `import './style.css';`.
+
+- [ ] **Step 3: Задокументируй маппинг**
+
+В `docs/design/README.md` — раздел «Маппинг ProZomboid»: источник значений, список переопределённых переменных, правило «новые экраны — только `.ds-hud`».
+
+- [ ] **Step 4: Проверь**
+
+Run: `npm run build` — зелёный. Грепом убедись, что в `design-system.css` нет `:root` и сырых hex вне блока `.ds-hud`.
+
+- [ ] **Step 5: Коммит**
+
+```bash
+git add src/ui/design-system.css src/main.ts docs/design/README.md
+git commit -m "chore: токены дизайн-системы для новых экранов"
+```
 
 ---
 
@@ -636,7 +672,7 @@ git add src && git commit -m "feat: канал поддержки в настр�
 
 - [ ] **Step 1: Собери ассеты**
 
-Размеры взять из панели VK при заполнении; иконку и сниппет собрать из `docs/cover@2x.png` и логотипа, скриншоты — существующие три. Положить в `docs/vk/`.
+Сначала переиспользуй готовое: `docs/cover@2x.png`, `docs/screenshots/*`, обложки VK Play под точные размеры (626×352, 398×530, 1544×380) и русский набор скриншотов из истории репозитория. Размеры для VK Games взять из панели при заполнении. `generate_image` — только если для иконки или сниппета не хватает арта; референсом подавать `docs/cover@2x.png`, чтобы не выпасть из стиля. Результат — в `docs/vk/`.
 
 - [ ] **Step 2: Заполни документ**
 
