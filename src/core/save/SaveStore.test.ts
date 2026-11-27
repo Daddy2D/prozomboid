@@ -339,6 +339,24 @@ describe('SaveStore', () => {
     expect(store.load().classId).toBe('none');
   });
 
+  it('рекламный шеврон выдаётся раз в день и не выше потолка', () => {
+    const store = new SaveStore();
+    expect(store.grantAdChevron('2026-11-24').chevrons).toBe(1);
+    expect(store.grantAdChevron('2026-11-24').chevrons).toBe(1);
+    expect(store.grantAdChevron('2026-11-25').chevrons).toBe(2);
+
+    storage.setItem(
+      'prozomboid.save.v2',
+      JSON.stringify({
+        version: 2,
+        chevrons: 6,
+        lastAdChevronDate: '',
+        savedAt: 1,
+      }),
+    );
+    expect(store.grantAdChevron('2026-11-26').chevrons).toBe(6);
+  });
+
   it('wipes progression but keeps audio and interface settings', () => {
     const store = new SaveStore();
     const before = store.load();

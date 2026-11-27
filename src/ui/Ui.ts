@@ -47,6 +47,9 @@ export interface UiCallbacks {
   onChooseUpgrade(id: string): void;
   onAdRevive(): void;
   onAdReviveSkip(): void;
+  onAdDoubleGold(): void;
+  onAdReroll(): void;
+  onAdChevron(): void;
   onOpenShop(): void;
   onCloseShop(): void;
   onBuyMeta(id: string): void;
@@ -248,6 +251,12 @@ export class Ui {
   private readonly resultLevel: HTMLElement;
   private readonly resultEarned: HTMLElement;
   private readonly resultGold: HTMLElement;
+  private readonly adButtons: {
+    doubleGold: HTMLButtonElement;
+    reroll: HTMLButtonElement;
+    chevron: HTMLButtonElement;
+  };
+  private canRerollNow = false;
   private readonly resultBest: HTMLElement;
   private readonly victoryStage: HTMLElement;
   private readonly victoryTime: HTMLElement;
@@ -497,6 +506,7 @@ export class Ui {
             <h2 data-levelup-title>Выбери улучшение</h2>
           </header>
           <div class="cards" data-cards></div>
+          <button class="btn btn--ghost is-hidden" data-action="ad-reroll" type="button" data-i18n="ad.reroll">Смотреть рекламу → другие карточки</button>
           <p class="hint" data-levelup-hint>Нажми 1, 2 или 3</p>
         </div>
       </section>
@@ -527,6 +537,7 @@ export class Ui {
             <span data-i18n="gameover.best">Рекорд:</span>
             <span data-result-best>00:00</span>
           </p>
+          <button class="btn btn--ghost is-hidden" data-action="ad-double-gold" type="button" data-i18n="ad.doubleGold">Смотреть рекламу → ×2 золото</button>
           <button class="btn btn--primary" data-action="restart" type="button" data-i18n="gameover.restart">Ещё раз</button>
           <button class="btn btn--ghost" data-action="stats" type="button" data-i18n="stats.open">Статистика забега</button>
           <button class="btn btn--ghost" data-action="menu" type="button" data-i18n="gameover.menu">В меню</button>
@@ -669,6 +680,7 @@ export class Ui {
             </div>
           </header>
           <div class="classes__grid" data-class-grid></div>
+          <button class="btn btn--ghost is-hidden" data-action="ad-chevron" type="button" data-i18n="ad.chevron">Смотреть рекламу → +1 шеврон</button>
           <button class="btn btn--ghost" data-action="close-classes" type="button" data-i18n="classes.close">Назад</button>
         </div>
       </section>
@@ -863,6 +875,11 @@ export class Ui {
     this.resultLevel = element(this.root, '[data-result-level]');
     this.resultEarned = element(this.root, '[data-result-earned]');
     this.resultGold = element(this.root, '[data-result-gold]');
+    this.adButtons = {
+      doubleGold: element<HTMLButtonElement>(this.root, '[data-action="ad-double-gold"]'),
+      reroll: element<HTMLButtonElement>(this.root, '[data-action="ad-reroll"]'),
+      chevron: element<HTMLButtonElement>(this.root, '[data-action="ad-chevron"]'),
+    };
     this.resultBest = element(this.root, '[data-result-best]');
     this.victoryStage = element(this.root, '[data-victory-stage]');
     this.victoryTime = element(this.root, '[data-victory-time]');
@@ -891,6 +908,24 @@ export class Ui {
       'click',
       () => {
         this.callbacks.onAdReviveSkip();
+      },
+    );
+    element<HTMLElement>(this.root, '[data-action="ad-double-gold"]').addEventListener(
+      'click',
+      () => {
+        this.callbacks.onAdDoubleGold();
+      },
+    );
+    element<HTMLElement>(this.root, '[data-action="ad-reroll"]').addEventListener(
+      'click',
+      () => {
+        this.callbacks.onAdReroll();
+      },
+    );
+    element<HTMLElement>(this.root, '[data-action="ad-chevron"]').addEventListener(
+      'click',
+      () => {
+        this.callbacks.onAdChevron();
       },
     );
     element<HTMLElement>(this.root, '[data-action="resume"]').addEventListener('click', () => {
@@ -1126,7 +1161,12 @@ export class Ui {
         if (this.lastDaily) this.showDaily(this.lastDaily);
         break;
       case 'levelup':
-        this.showLevelUp(this.lastOffers, this.lastLevel, this.lastVariant);
+        this.showLevelUp(
+          this.lastOffers,
+          this.lastLevel,
+          this.lastVariant,
+          this.canRerollNow,
+        );
         break;
       case 'revive':
         this.showReviveOffer();
@@ -1176,7 +1216,7 @@ export class Ui {
     this.showOnly('menu');
   }
 
-  showClasses(save: SaveData): void {
+  showClasses(save: SaveData, canChevron = false): void {
     this.lastSave = save;
     this.classChevrons.textContent = String(save.chevrons);
     const cards = [
@@ -1195,6 +1235,7 @@ export class Ui {
       }),
     ];
     this.classGrid.innerHTML = cards.join('');
+    this.adButtons.chevron.classList.toggle('is-hidden', !canChevron);
     this.showOnly('classes');
   }
 
@@ -1934,6 +1975,7 @@ export class Ui {
     offers: UpgradeOffer[],
     level: number,
     variant: 'levelup' | 'taskReward' = 'levelup',
+    canReroll = false,
   ): void {
     this.currentOffers = offers;
     this.lastOffers = offers;
@@ -2027,6 +2069,8 @@ export class Ui {
       this.cards.appendChild(card);
     });
 
+    this.canRerollNow = canReroll && variant === 'levelup';
+    this.adButtons.reroll.classList.toggle('is-hidden', !this.canRerollNow);
     this.showOnly('levelup');
   }
 
@@ -2038,7 +2082,16 @@ export class Ui {
     this.showOnly('revive');
   }
 
-  showGameOver(summary: GameOverSummary): void {
+  hideAdOffer(action: 'doubleGold' | 'reroll' | 'chevron'): void {
+    this.adButtons[action].classList.add('is-hidden');
+  }
+
+  updateGameOverGold(totalGold: number, earned: number): void {
+    this.resultGold.textContent = String(totalGold);
+    this.resultEarned.textContent = String(earned);
+  }
+
+  showGameOver(summary: GameOverSummary, canDoubleGold = false): void {
     this.lastGameOver = summary;
     this.statsReturn = 'gameover';
     this.resultTime.textContent = formatTime(summary.time);
@@ -2047,6 +2100,7 @@ export class Ui {
     this.resultEarned.textContent = String(summary.earned);
     this.resultGold.textContent = String(summary.totalGold);
     this.resultBest.textContent = formatTime(summary.bestTime);
+    this.adButtons.doubleGold.classList.toggle('is-hidden', !canDoubleGold);
     this.showOnly('gameover');
   }
 

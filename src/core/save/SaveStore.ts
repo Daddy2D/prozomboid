@@ -335,6 +335,19 @@ export class SaveStore {
     return next;
   }
 
+  /** +1 chevron for a rewarded ad: once per day, never above the cap. */
+  grantAdChevron(today: string): SaveData {
+    const current = this.load();
+    if (current.chevrons >= 6 || current.lastAdChevronDate === today) {
+      return current;
+    }
+    return this.save({
+      ...current,
+      chevrons: current.chevrons + 1,
+      lastAdChevronDate: today,
+    });
+  }
+
   spendChevrons(amount: number): SaveData | null {
     const current = this.load();
     if (current.chevrons < amount) return null;

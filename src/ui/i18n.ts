@@ -214,6 +214,10 @@ const RU: Dictionary = {
   'toast.bossRewardNoGold': '{name} повержен!',
   'toast.progressReset': 'Прогресс полностью сброшен.',
   'toast.revive': 'Второе дыхание сработало!',
+  'ad.doubleGold': 'Смотреть рекламу → ×2 золото',
+  'ad.reroll': 'Смотреть рекламу → другие карточки',
+  'ad.chevron': 'Смотреть рекламу → +1 шеврон',
+  'toast.adUnavailable': 'Реклама недоступна, попробуй позже.',
   'toast.endgameUnlocked': 'Экипировка собрана! Открываются задания.',
   'toast.startRun': 'Старт: {weapon}. Модификаторы этапа: {modifiers}.',
   'toast.startRunLight':
@@ -688,6 +692,10 @@ const EN: Dictionary = {
   'toast.bossRewardNoGold': '{name} defeated!',
   'toast.progressReset': 'Progress has been fully reset.',
   'toast.revive': 'Second Wind activated!',
+  'ad.doubleGold': 'Watch an ad → ×2 gold',
+  'ad.reroll': 'Watch an ad → new cards',
+  'ad.chevron': 'Watch an ad → +1 chevron',
+  'toast.adUnavailable': 'Ad is unavailable, try again later.',
   'toast.endgameUnlocked': 'Loadout complete! Tasks unlocked.',
   'toast.startRun': 'Start: {weapon}. Stage modifiers: {modifiers}.',
   'toast.startRunLight':
@@ -1162,6 +1170,10 @@ const TR: Dictionary = {
   'toast.bossRewardNoGold': '{name} yenildi!',
   'toast.progressReset': 'İlerleme tamamen sıfırlandı.',
   'toast.revive': 'İkinci Nefes devreye girdi!',
+  'ad.doubleGold': 'Reklam izle → ×2 altın',
+  'ad.reroll': 'Reklam izle → yeni kartlar',
+  'ad.chevron': 'Reklam izle → +1 şerit',
+  'toast.adUnavailable': 'Reklam şu anda yok, sonra dene.',
   'toast.endgameUnlocked': 'Ekipman tamam! Görevler açıldı.',
   'toast.startRun': 'Başlangıç: {weapon}. Aşama değiştiricileri: {modifiers}.',
   'toast.startRunLight':

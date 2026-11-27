@@ -97,6 +97,9 @@ export class Game {
       onChooseUpgrade: (id) => this.chooseUpgrade(id),
       onAdRevive: () => void this.handleAdRevive(),
       onAdReviveSkip: () => this.handleAdReviveSkip(),
+      onAdDoubleGold: () => void this.handleAdDoubleGold(),
+      onAdReroll: () => void this.handleAdReroll(),
+      onAdChevron: () => void this.handleAdChevron(),
       onOpenShop: () => this.openShop(),
       onCloseShop: () => this.returnToMenu(),
       onBuyMeta: (id) => this.buyMeta(id),
@@ -243,7 +246,7 @@ export class Game {
     if (this.state !== 'menu') return;
     this.audio.unlock();
     this.audio.playMusic('menu');
-    this.ui.showClasses(this.saveStore.load());
+    this.ui.showClasses(this.saveStore.load(), this.canOffer('chevron'));
   }
 
   private closeClasses(): void {
@@ -871,7 +874,12 @@ export class Game {
 
       if (this.simulation.phase === 'levelup') {
         this.state = 'levelup';
-        this.ui.showLevelUp(this.simulation.pendingOffers, this.simulation.run.level);
+        this.ui.showLevelUp(
+          this.simulation.pendingOffers,
+          this.simulation.run.level,
+          'levelup',
+          this.canOffer('reroll'),
+        );
         this.setGameplay(false);
       } else if (this.simulation.phase === 'taskReward') {
         this.state = 'taskReward';
@@ -940,6 +948,41 @@ export class Game {
     this.finishRun();
   }
 
+  private async handleAdDoubleGold(): Promise<void> {
+    if (!(await this.offers.claim('doubleGold'))) {
+      this.ui.showToast(this.ui.translate('toast.adUnavailable'), 'danger');
+      return;
+    }
+    this.goldDoubled = true;
+    const run = this.simulation.run;
+    const saved = this.saveStore.addGold(this.lastRunGold, run.time, run.kills);
+    this.ui.updateGameOverGold(saved.gold, this.lastRunGold * 2);
+    this.ui.hideAdOffer('doubleGold');
+  }
+
+  private async handleAdReroll(): Promise<void> {
+    if (!(await this.offers.claim('reroll'))) {
+      this.ui.showToast(this.ui.translate('toast.adUnavailable'), 'danger');
+      return;
+    }
+    if (!this.simulation.rerollOffers()) return;
+    this.ui.showLevelUp(
+      this.simulation.pendingOffers,
+      this.simulation.run.level,
+      'levelup',
+      this.canOffer('reroll'),
+    );
+  }
+
+  private async handleAdChevron(): Promise<void> {
+    if (!(await this.offers.claim('chevron'))) {
+      this.ui.showToast(this.ui.translate('toast.adUnavailable'), 'danger');
+      return;
+    }
+    const save = this.saveStore.grantAdChevron(this.today());
+    this.ui.showClasses(save, this.canOffer('chevron'));
+  }
+
   private finishRun(): void {
     this.goldDoubled = false;
     const beforeAchievements = this.saveStore.load();
@@ -981,7 +1024,7 @@ export class Game {
       totalGold: saved.gold,
       bestTime: saved.bestTime,
       bestKills: saved.bestKills,
-    });
+    }, this.canOffer('doubleGold'));
   }
 
   private finishVictory(): void {
