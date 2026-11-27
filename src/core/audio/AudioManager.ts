@@ -1,4 +1,5 @@
 import type { GameEvent, GameEventType } from '@/core/events/GameEvents';
+import { audioAssetMode, type AudioAssetMode } from './audioMode';
 
 type Wave = OscillatorType;
 type MusicTrack = 'menu' | 'in_game' | 'boss';
@@ -85,9 +86,13 @@ export class AudioManager {
     Promise<AudioBuffer | null>
   >();
   private readonly lastPlayed = new Map<GameEventType, number>();
+  private readonly assetMode: AudioAssetMode;
 
   constructor(muted = false) {
     this.muted = muted;
+    this.assetMode = audioAssetMode(
+      import.meta.env as unknown as Record<string, string | undefined>,
+    );
   }
 
   get isMuted(): boolean {
@@ -177,6 +182,10 @@ export class AudioManager {
   playStinger(kind: StingerKind, fade = 0.15): void {
     if (!this.context || !this.musicBus) return;
     this.stopStinger(0.1);
+    if (this.assetMode === 'procedural') {
+      this.playSynthStinger(kind);
+      return;
+    }
     const request = this.musicRequest;
     void this.loadBuffer(STINGER_PATHS[kind]).then((buffer) => {
       if (
@@ -211,14 +220,59 @@ export class AudioManager {
     });
   }
 
+  /** Two-chord stinger for builds without .ogg files (VK hosting). */
+  private playSynthStinger(kind: StingerKind): void {
+    const ctx = this.context;
+    const bus = this.musicBus;
+    if (!ctx || !bus) return;
+
+    const notes =
+      kind === 'win' ? [523.25, 659.25, 783.99] : [392, 329.63, 261.63];
+    const start = ctx.currentTime;
+
+    notes.forEach((frequency, index) => {
+      const oscillator = ctx.createOscillator();
+      const gain = ctx.createGain();
+      oscillator.type = 'triangle';
+      oscillator.frequency.value = frequency;
+      const at = start + index * 0.11;
+      gain.gain.setValueAtTime(0.0001, at);
+      gain.gain.linearRampToValueAtTime(0.16, at + 0.04);
+      gain.gain.exponentialRampToValueAtTime(0.0001, at + 0.55);
+      oscillator.connect(gain);
+      gain.connect(bus);
+      oscillator.start(at);
+      oscillator.stop(at + 0.6);
+      oscillator.onended = () => {
+        oscillator.disconnect();
+        gain.disconnect();
+      };
+    });
+  }
+
   private async startMusicTrack(
     track: MusicTrack,
     fade: number,
   ): Promise<void> {
     const request = ++this.musicRequest;
+    if (this.assetMode === 'procedural') {
+      this.currentMusic = track;
+      this.pendingMusic = null;
+      this.startMusic();
+      return;
+    }
+
     const buffer = await this.loadBuffer(MUSIC_PATHS[track]);
+    if (!buffer) {
+      if (request === this.musicRequest && this.pendingMusic === track) {
+        // Files unavailable (VK hosting, network): keep the ambient bed.
+        this.currentMusic = track;
+        this.pendingMusic = null;
+        this.startMusic();
+      }
+      return;
+    }
     if (
-      !buffer ||
       !this.context ||
       !this.musicBus ||
       request !== this.musicRequest ||
@@ -295,6 +349,7 @@ export class AudioManager {
   }
 
   private loadBuffer(path: string): Promise<AudioBuffer | null> {
+    if (this.assetMode === 'procedural') return Promise.resolve(null);
     const cached = this.musicBuffers.get(path);
     if (cached) return Promise.resolve(cached);
     const existing = this.musicLoads.get(path);
