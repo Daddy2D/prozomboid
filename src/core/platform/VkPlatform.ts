@@ -1,7 +1,8 @@
 import type { StorageLike } from '@/core/storage/StorageLike';
-import { noopAds } from './Ads';
+import type { PlatformAds } from './Ads';
 import type { Locale, Platform } from './Platform';
 import { noopPlatformServices } from './Social';
+import { createVkAds } from './VkAds';
 import { vkLocale, type VkBridgeLike, type VkLaunch } from './VkBridge';
 
 /**
@@ -11,7 +12,7 @@ import { vkLocale, type VkBridgeLike, type VkLaunch } from './VkBridge';
 export class VkPlatform implements Platform {
   readonly kind = 'vk' as const;
   readonly services = noopPlatformServices();
-  readonly ads = noopAds();
+  readonly ads: PlatformAds;
 
   private readonly pauseListeners = new Set<() => void>();
   private readonly resumeListeners = new Set<() => void>();
@@ -21,6 +22,7 @@ export class VkPlatform implements Platform {
     readonly storage: StorageLike,
     bridge: VkBridgeLike,
   ) {
+    this.ads = createVkAds(bridge);
     bridge.subscribe?.((event) => {
       const type = event.detail?.type;
       if (type === 'VKWebAppViewHide') {
