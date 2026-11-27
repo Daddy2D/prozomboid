@@ -218,6 +218,10 @@ const RU: Dictionary = {
   'ad.reroll': 'Смотреть рекламу → другие карточки',
   'ad.chevron': 'Смотреть рекламу → +1 шеврон',
   'toast.adUnavailable': 'Реклама недоступна, попробуй позже.',
+  'tutorial.move': 'Двигайся: WASD, стрелки или джойстик. Оружие стреляет само.',
+  'tutorial.pickup': 'Собирай кристаллы опыта — они падают с зомби.',
+  'tutorial.levelup': 'Новый уровень: выбери одну из трёх карточек.',
+  'tutorial.skip': 'Пропустить',
   'toast.endgameUnlocked': 'Экипировка собрана! Открываются задания.',
   'toast.startRun': 'Старт: {weapon}. Модификаторы этапа: {modifiers}.',
   'toast.startRunLight':
@@ -696,6 +700,10 @@ const EN: Dictionary = {
   'ad.reroll': 'Watch an ad → new cards',
   'ad.chevron': 'Watch an ad → +1 chevron',
   'toast.adUnavailable': 'Ad is unavailable, try again later.',
+  'tutorial.move': 'Move with WASD, arrows or the joystick. Weapons fire on their own.',
+  'tutorial.pickup': 'Collect XP crystals — zombies drop them.',
+  'tutorial.levelup': 'New level: pick one of three cards.',
+  'tutorial.skip': 'Skip',
   'toast.endgameUnlocked': 'Loadout complete! Tasks unlocked.',
   'toast.startRun': 'Start: {weapon}. Stage modifiers: {modifiers}.',
   'toast.startRunLight':
@@ -1174,6 +1182,10 @@ const TR: Dictionary = {
   'ad.reroll': 'Reklam izle → yeni kartlar',
   'ad.chevron': 'Reklam izle → +1 şerit',
   'toast.adUnavailable': 'Reklam şu anda yok, sonra dene.',
+  'tutorial.move': 'WASD, oklar veya joystick ile hareket et. Silahlar kendi ateş eder.',
+  'tutorial.pickup': 'Deneyim kristallerini topla — zombilerden düşer.',
+  'tutorial.levelup': 'Yeni seviye: üç karttan birini seç.',
+  'tutorial.skip': 'Atla',
   'toast.endgameUnlocked': 'Ekipman tamam! Görevler açıldı.',
   'toast.startRun': 'Başlangıç: {weapon}. Aşama değiştiricileri: {modifiers}.',
   'toast.startRunLight':

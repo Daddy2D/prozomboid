@@ -335,6 +335,13 @@ export class SaveStore {
     return next;
   }
 
+  /** Marks the first-run tutorial as finished or skipped. */
+  setTutorialDone(): SaveData {
+    const current = this.load();
+    if (current.tutorialDone) return current;
+    return this.save({ ...current, tutorialDone: true });
+  }
+
   /** +1 chevron for a rewarded ad: once per day, never above the cap. */
   grantAdChevron(today: string): SaveData {
     const current = this.load();

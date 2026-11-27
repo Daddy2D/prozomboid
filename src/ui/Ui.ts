@@ -50,6 +50,7 @@ export interface UiCallbacks {
   onAdDoubleGold(): void;
   onAdReroll(): void;
   onAdChevron(): void;
+  onSkipTutorial(): void;
   onOpenShop(): void;
   onCloseShop(): void;
   onBuyMeta(id: string): void;
@@ -256,6 +257,8 @@ export class Ui {
     reroll: HTMLButtonElement;
     chevron: HTMLButtonElement;
   };
+  private readonly tutorialRoot: HTMLElement;
+  private readonly tutorialText: HTMLElement;
   private canRerollNow = false;
   private readonly resultBest: HTMLElement;
   private readonly victoryStage: HTMLElement;
@@ -401,6 +404,11 @@ export class Ui {
             <div class="touch-stick__knob" data-knob></div>
           </div>
         </div>
+      </div>
+
+      <div class="tutorial ds-hud is-hidden" data-tutorial>
+        <p data-tutorial-text></p>
+        <button class="btn btn--ghost" data-action="tutorial-skip" type="button" data-i18n="tutorial.skip">Пропустить</button>
       </div>
 
       <section class="screen screen--menu is-hidden" data-screen="menu">
@@ -880,6 +888,8 @@ export class Ui {
       reroll: element<HTMLButtonElement>(this.root, '[data-action="ad-reroll"]'),
       chevron: element<HTMLButtonElement>(this.root, '[data-action="ad-chevron"]'),
     };
+    this.tutorialRoot = element(this.root, '[data-tutorial]');
+    this.tutorialText = element(this.root, '[data-tutorial-text]');
     this.resultBest = element(this.root, '[data-result-best]');
     this.victoryStage = element(this.root, '[data-victory-stage]');
     this.victoryTime = element(this.root, '[data-victory-time]');
@@ -926,6 +936,12 @@ export class Ui {
       'click',
       () => {
         this.callbacks.onAdChevron();
+      },
+    );
+    element<HTMLElement>(this.root, '[data-action="tutorial-skip"]').addEventListener(
+      'click',
+      () => {
+        this.callbacks.onSkipTutorial();
       },
     );
     element<HTMLElement>(this.root, '[data-action="resume"]').addEventListener('click', () => {
@@ -2084,6 +2100,15 @@ export class Ui {
 
   hideAdOffer(action: 'doubleGold' | 'reroll' | 'chevron'): void {
     this.adButtons[action].classList.add('is-hidden');
+  }
+
+  showTutorialHint(text: string): void {
+    this.tutorialText.textContent = text;
+    this.tutorialRoot.classList.remove('is-hidden');
+  }
+
+  hideTutorialHint(): void {
+    this.tutorialRoot.classList.add('is-hidden');
   }
 
   updateGameOverGold(totalGold: number, earned: number): void {

@@ -100,3 +100,33 @@
   margin-top: var(--space-3);
 }
 
+
+.tutorial {
+  position: fixed;
+  left: 50%;
+  bottom: var(--space-12);
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  max-width: min(520px, calc(100vw - var(--space-8)));
+  padding: var(--space-3) var(--space-4);
+  color: var(--fg);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  box-shadow: var(--elev-raised);
+  font-family: var(--font-body);
+  font-size: var(--text-base);
+  line-height: var(--leading-body);
+  transform: translateX(-50%);
+}
+.tutorial p {
+  margin: 0;
+}
+.tutorial .btn {
+  flex: 0 0 auto;
+  width: auto;
+  margin: 0;
+}
+

@@ -8,6 +8,11 @@ import {
   type AdLimits,
   type AdOffer,
 } from '@/game/rewards/RewardedOffers';
+import {
+  nextTutorialStep,
+  type TutorialSignal,
+  type TutorialStep,
+} from '@/game/tutorial/Tutorial';
 import { previousUtcDateKey } from '@/core/save/Daily';
 import type { GameMode } from '@/core/save/GameMode';
 import { SaveStore, type SaveData } from '@/core/save/SaveStore';
@@ -69,6 +74,7 @@ export class Game {
   private readonly offers: RewardedOffers;
   private lastRunGold = 0;
   private goldDoubled = false;
+  private tutorialStep: TutorialStep = 'done';
 
   constructor(canvas: HTMLCanvasElement, uiRoot: HTMLElement, platform: Platform) {
     this.platform = platform;
@@ -100,6 +106,7 @@ export class Game {
       onAdDoubleGold: () => void this.handleAdDoubleGold(),
       onAdReroll: () => void this.handleAdReroll(),
       onAdChevron: () => void this.handleAdChevron(),
+      onSkipTutorial: () => this.skipTutorial(),
       onOpenShop: () => this.openShop(),
       onCloseShop: () => this.returnToMenu(),
       onBuyMeta: (id) => this.buyMeta(id),
@@ -191,6 +198,7 @@ export class Game {
     }
 
     this.ui.showPlaying();
+    this.beginTutorial();
     const starter = WEAPON_BY_ID.get(this.simulation.run.startingWeaponId);
     if (starter) {
       const modifiers = this.simulation.run.stageModifierIds
@@ -616,6 +624,7 @@ export class Game {
 
     if (this.state === 'playing') {
       const axis = this.input.axis();
+      if (axis.x !== 0 || axis.y !== 0) this.signalTutorial('moved');
       const spawnRadius = this.renderer.getViewRadius(this.camera.zoom) + 150;
       this.simulation.update(dt, axis.x, axis.y, spawnRadius);
       if (
@@ -628,6 +637,7 @@ export class Game {
 
       this.simulation.events.drain(this.eventQueue);
       for (const event of this.eventQueue) {
+        if (event.type === 'pickup') this.signalTutorial('picked');
         if (event.type === 'bossSpawn') this.audio.playMusic('boss');
         if (event.type === 'bossReward') {
           this.saveStore.addChevron();
@@ -873,6 +883,7 @@ export class Game {
       }
 
       if (this.simulation.phase === 'levelup') {
+        this.signalTutorial('levelup');
         this.state = 'levelup';
         this.ui.showLevelUp(
           this.simulation.pendingOffers,
@@ -946,6 +957,35 @@ export class Game {
 
   private handleAdReviveSkip(): void {
     this.finishRun();
+  }
+
+  private beginTutorial(): void {
+    const save = this.saveStore.load();
+    this.tutorialStep = save.tutorialDone ? 'done' : 'move';
+    if (this.tutorialStep === 'move') {
+      this.ui.showTutorialHint(this.ui.translate('tutorial.move'));
+    } else {
+      this.ui.hideTutorialHint();
+    }
+  }
+
+  private signalTutorial(signal: TutorialSignal): void {
+    if (this.tutorialStep === 'done') return;
+    const next = nextTutorialStep(this.tutorialStep, signal);
+    if (next === this.tutorialStep) return;
+    this.tutorialStep = next;
+    if (next === 'done') {
+      this.saveStore.setTutorialDone();
+      this.ui.hideTutorialHint();
+      return;
+    }
+    this.ui.showTutorialHint(this.ui.translate(`tutorial.${next}`));
+  }
+
+  private skipTutorial(): void {
+    this.tutorialStep = 'done';
+    this.saveStore.setTutorialDone();
+    this.ui.hideTutorialHint();
   }
 
   private async handleAdDoubleGold(): Promise<void> {
