@@ -72,6 +72,12 @@ export interface SaveData {
   chevrons: number;
   /** Class selected in the menu; costs chevrons when the run starts. */
   classId: ClassId;
+  /** Timestamp of the last write; the freshest copy wins on boot. */
+  savedAt: number;
+  /** First-run tutorial finished or skipped. */
+  tutorialDone: boolean;
+  /** ISO date (YYYY-MM-DD) of the last rewarded chevron. */
+  lastAdChevronDate: string;
 }
 
 const STORAGE_KEY = 'prozomboid.save.v2';
@@ -110,6 +116,9 @@ const DEFAULT_SAVE: SaveData = {
   titleIndex: -1,
   chevrons: 0,
   classId: 'none',
+  savedAt: 0,
+  tutorialDone: false,
+  lastAdChevronDate: '',
 };
 
 function nonNegative(value: unknown, fallback: number): number {
@@ -188,12 +197,13 @@ export class SaveStore {
   }
 
   save(data: SaveData): SaveData {
+    const stamped: SaveData = { ...data, savedAt: Date.now() };
     try {
-      this.storage.setItem(STORAGE_KEY, JSON.stringify(data));
+      this.storage.setItem(STORAGE_KEY, JSON.stringify(stamped));
     } catch {
       // Private mode / storage quota: meta progression is optional.
     }
-    return data;
+    return stamped;
   }
 
   addGold(earned: number, time: number, kills: number): SaveData {
@@ -430,6 +440,12 @@ export class SaveStore {
           : -1,
       chevrons: Math.min(6, Math.floor(nonNegative(parsed.chevrons, 0))),
       classId: normalizeClassId(parsed.classId),
+      savedAt: Math.floor(nonNegative(parsed.savedAt, 0)),
+      tutorialDone: parsed.tutorialDone === true,
+      lastAdChevronDate:
+        typeof parsed.lastAdChevronDate === 'string'
+          ? parsed.lastAdChevronDate
+          : '',
     };
   }
 }

@@ -121,6 +121,9 @@ describe('SaveStore', () => {
       titleIndex: 0,
       chevrons: 0,
       classId: 'none',
+      savedAt: 0,
+      tutorialDone: false,
+      lastAdChevronDate: '',
     });
 
     const afterRun = store.addGold(30, 120, 40);
@@ -303,6 +306,9 @@ describe('SaveStore', () => {
       titleIndex: 0,
       chevrons: 0,
       classId: 'none',
+      savedAt: 0,
+      tutorialDone: false,
+      lastAdChevronDate: '',
     });
 
     const next = store.recordVictory(1, 'hardcore');
@@ -360,5 +366,29 @@ describe('SaveStore', () => {
     expect(after.settings.language).toBe('en');
     expect(after.settings.music).toBe(0.4);
     expect(after.muted).toBe(true);
+  });
+
+  it('новый сейв содержит поля рекламы и обучения', () => {
+    const save = new SaveStore().load();
+    expect(save.tutorialDone).toBe(false);
+    expect(save.lastAdChevronDate).toBe('');
+    expect(save.savedAt).toBe(0);
+  });
+
+  it('save проставляет свежую метку записи', () => {
+    const store = new SaveStore();
+    const next = store.save({ ...store.load(), gold: 5 });
+    expect(next.savedAt).toBeGreaterThan(0);
+    expect(store.load().gold).toBe(5);
+  });
+
+  it('старый сейв без новых полей нормализуется', () => {
+    storage.setItem(
+      'prozomboid.save.v2',
+      JSON.stringify({ version: 2, gold: 3 }),
+    );
+    const save = new SaveStore().load();
+    expect(save.tutorialDone).toBe(false);
+    expect(save.lastAdChevronDate).toBe('');
   });
 });

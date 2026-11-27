@@ -45,6 +45,9 @@ function baseSave(): SaveData {
     titleIndex: 0,
     chevrons: 0,
     classId: 'none',
+    savedAt: 0,
+    tutorialDone: false,
+    lastAdChevronDate: '',
   };
 }
 
