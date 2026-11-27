@@ -98,6 +98,10 @@ export class RunState {
   readonly abilities = new Set<string>();
   readonly abilityTimers: Record<string, number> = {};
   reviveUsed = false;
+  /** Rewarded revive was already spent this run. */
+  adReviveUsed = false;
+  /** Level-up cards were already rerolled for an ad this run. */
+  rerollUsed = false;
   startingWeaponId = 'pistol';
   victory = false;
   stage = 1;

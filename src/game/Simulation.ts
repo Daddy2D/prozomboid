@@ -399,6 +399,28 @@ export class Simulation {
     this.phase = 'running';
   }
 
+  /** Rewarded revive: resumes a failed run at a share of max HP. */
+  revivePlayer(ratio = 0.5): void {
+    if (this.phase !== 'dead') return;
+    const health = this.world.get<Health>(this.ctx.run.player, Comp.Health);
+    if (!health) return;
+
+    this.ctx.run.adReviveUsed = true;
+    health.hp = Math.max(1, health.maxHp * ratio);
+    this.ctx.run.playerInvulnUntil = this.ctx.run.time + 2;
+    this.ctx.run.hitFlash = 0.6;
+    this.phase = 'running';
+    this.ctx.events.emit({ type: 'revive', message: 'Второй шанс' });
+  }
+
+  /** Rewarded reroll of the current level-up cards; once per run. */
+  rerollOffers(): boolean {
+    if (this.phase !== 'levelup' || this.ctx.run.rerollUsed) return false;
+    this.ctx.run.rerollUsed = true;
+    this.pendingOffers = this.rollLevelOffers();
+    return true;
+  }
+
   /** Applies a task-completion reward and returns to the run. */
   chooseTaskReward(id: string): void {
     if (this.phase !== 'taskReward') return;

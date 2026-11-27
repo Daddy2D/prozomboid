@@ -387,4 +387,43 @@ describe('Simulation', () => {
 
     expect(first).not.toEqual(second);
   });
+
+  it('возвращает игрока в бой с половиной HP после смерти', () => {
+    const simulation = new Simulation();
+    simulation.start(1);
+    const ctx = contextOf(simulation);
+    const health = ctx.world.get<Health>(simulation.run.player, Comp.Health);
+    expect(health).toBeDefined();
+    if (!health) return;
+
+    health.hp = 0;
+    simulation.update(1 / 60, 0, 0, 700);
+    expect(simulation.phase).toBe('dead');
+
+    simulation.revivePlayer();
+
+    expect(simulation.phase).toBe('running');
+    expect(health.hp).toBeCloseTo(health.maxHp * 0.5, 5);
+    expect(simulation.run.playerInvulnUntil).toBeGreaterThan(simulation.run.time);
+    expect(simulation.run.adReviveUsed).toBe(true);
+  });
+
+  it('не воскрешает, если забег не закончен', () => {
+    const simulation = new Simulation();
+    simulation.start(1);
+    simulation.revivePlayer();
+    expect(simulation.phase).toBe('running');
+  });
+
+  it('реролл доступен один раз за забег', () => {
+    const simulation = new Simulation();
+    simulation.start(1);
+    simulation.run.addXp(xpForLevel(2));
+    simulation.update(1 / 60, 0, 0, 700);
+    expect(simulation.phase).toBe('levelup');
+
+    expect(simulation.rerollOffers()).toBe(true);
+    expect(simulation.pendingOffers).toHaveLength(3);
+    expect(simulation.rerollOffers()).toBe(false);
+  });
 });
