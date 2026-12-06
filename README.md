@@ -319,3 +319,9 @@ __game.state;
 - Профилирование на мобильных и адаптивный лимит врагов.
 - Generation-id для сущностей и SoA-компоненты при дальнейшем росте орды.
 - Публикация на itch.io и сбор обратной связи.
+
+<!-- board-links -->
+## Связи
+
+- Заметки: [Удержание в демо](../../Obshuha/game-retention-analytics.md), [Разработка игры с ИИ](../../Obshuha/ai-game-dev-tips.md), [Площадки публикации](../../Obshuha/publishing-platforms-2026.md)
+- Инструменты: [open-design-assets](../../tools/open-design-assets), [Kandinsky](../../tools/kandinsky)
