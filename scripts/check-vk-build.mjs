@@ -22,6 +22,7 @@ function relative(file) {
 
 const files = await walk(DIST);
 const problems = [];
+const warnings = [];
 let total = 0;
 
 for (const file of files) {
@@ -56,7 +57,7 @@ const config = await fs
 try {
   const parsed = JSON.parse(config);
   if (!Number.isFinite(parsed.app_id) || parsed.app_id <= 0) {
-    console.warn('! vk-hosting-config.json: app_id = 0, замени перед деплоем');
+    warnings.push('vk-hosting-config.json: app_id = 0, замени перед деплоем');
   }
   for (const endpoint of ['mobile', 'web', 'mvk']) {
     if (!parsed.endpoints?.[endpoint]) {
@@ -74,4 +75,7 @@ if (problems.length > 0) {
   process.exitCode = 1;
 } else {
   console.log('✓ Проверка VK-сборки пройдена');
+  if (warnings.length > 0) {
+    for (const warning of warnings) console.warn(`! ${warning}`);
+  }
 }

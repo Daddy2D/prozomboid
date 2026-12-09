@@ -158,6 +158,11 @@ export class SaveStore {
     private readonly storage: StorageLike = window.localStorage,
   ) {}
 
+  /** True when a v2 or legacy v1 save exists in storage. */
+  hasSave(): boolean {
+    return this.read(STORAGE_KEY) !== null || this.read(LEGACY_KEY) !== null;
+  }
+
   load(): SaveData {
     const current = this.read(STORAGE_KEY);
     if (current) return this.normalize(current);

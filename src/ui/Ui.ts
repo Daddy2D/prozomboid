@@ -2118,6 +2118,16 @@ export class Ui {
     this.showOnly('revive');
   }
 
+  /** Blocks both revive buttons while the ad is loading. */
+  setRevivePending(pending: boolean): void {
+    const watch = this.root.querySelector<HTMLButtonElement>('[data-action="ad-revive"]');
+    const skip = this.root.querySelector<HTMLButtonElement>(
+      '[data-action="ad-revive-skip"]',
+    );
+    if (watch) watch.disabled = pending;
+    if (skip) skip.disabled = pending;
+  }
+
   hideAdOffer(action: 'doubleGold' | 'reroll' | 'chevron'): void {
     this.adButtons[action].classList.add('is-hidden');
   }

@@ -1,9 +1,14 @@
 import type { StorageLike } from '@/core/storage/StorageLike';
 import type { VkBridgeLike } from './VkBridge';
 
-const META_KEY = 'pz.save.meta';
-const CHUNK_PREFIX = 'pz.save';
-const CHUNK_SIZE = 3900;
+/** VK keys allow only letters, digits, underscore and hyphen. */
+const META_KEY = 'pz_save_meta';
+const CHUNK_PREFIX = 'pz_save';
+/**
+ * VK truncates serialized values at 2236 characters, so a chunk must stay well
+ * below the formal 4096 cap: JSON text is heavy in quotes and backslashes.
+ */
+const CHUNK_SIZE = 2000;
 const DEFAULT_TIMEOUT_MS = 3500;
 const DEFAULT_DEBOUNCE_MS = 500;
 
@@ -13,14 +18,23 @@ export interface VkSaveStorageOptions {
   fallback?: StorageLike;
 }
 
+interface MetaEntry {
+  chunks: number;
+  length: number;
+}
+
+type Meta = Record<string, MetaEntry>;
+
 interface StorageGetResult {
   keys?: Array<{ key?: string; value?: string }>;
 }
 
-/** VK keys allow only letters, digits, underscore and hyphen. */
+function safeKey(logicalKey: string): string {
+  return logicalKey.replace(/[^a-zA-Z0-9_-]/g, '_');
+}
+
 function chunkKey(logicalKey: string, index: number): string {
-  const safe = logicalKey.replace(/[^a-zA-Z0-9_-]/g, '_');
-  return `${CHUNK_PREFIX}.${safe}.${index}`;
+  return `${CHUNK_PREFIX}_${safeKey(logicalKey)}_${index}`;
 }
 
 function chunkValue(value: string): string[] {
@@ -32,16 +46,24 @@ function chunkValue(value: string): string[] {
   return chunks;
 }
 
-function storedAt(value: string | null | undefined): number {
-  if (!value) return 0;
+function parseSave(value: string | null | undefined): Record<string, unknown> | null {
+  if (!value) return null;
   try {
-    const parsed = JSON.parse(value) as { savedAt?: unknown };
-    return typeof parsed.savedAt === 'number' && Number.isFinite(parsed.savedAt)
-      ? parsed.savedAt
-      : 0;
+    const parsed: unknown = JSON.parse(value);
+    return typeof parsed === 'object' && parsed !== null
+      ? (parsed as Record<string, unknown>)
+      : null;
   } catch {
-    return 0;
+    return null;
   }
+}
+
+function storedAt(value: string | null | undefined): number {
+  const parsed = parseSave(value);
+  if (!parsed) return 0;
+  return typeof parsed.savedAt === 'number' && Number.isFinite(parsed.savedAt)
+    ? parsed.savedAt
+    : 0;
 }
 
 async function getValues(
@@ -72,33 +94,47 @@ function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {
   });
 }
 
-async function readAll(bridge: VkBridgeLike): Promise<Map<string, string>> {
+interface Loaded {
+  values: Map<string, string>;
+  meta: Meta;
+}
+
+/** Reads chunks, verifies each save's length and drops torn or truncated ones. */
+async function readAll(bridge: VkBridgeLike): Promise<Loaded> {
   const metaValues = await getValues(bridge, [META_KEY]);
-  let meta: Record<string, number> = {};
-  try {
-    meta = JSON.parse(metaValues.get(META_KEY) ?? '{}') as Record<string, number>;
-  } catch {
-    meta = {};
+  let meta: Meta = {};
+  const rawMeta = parseSave(metaValues.get(META_KEY));
+  if (rawMeta) {
+    for (const [key, entry] of Object.entries(rawMeta)) {
+      if (typeof entry !== 'object' || entry === null) continue;
+      const record = entry as Record<string, unknown>;
+      const chunks = Number(record.chunks);
+      const length = Number(record.length);
+      if (!Number.isFinite(chunks) || chunks <= 0) continue;
+      if (!Number.isFinite(length) || length < 0) continue;
+      meta[key] = { chunks: Math.floor(chunks), length: Math.floor(length) };
+    }
   }
 
   const keys: string[] = [];
-  for (const [logicalKey, count] of Object.entries(meta)) {
-    if (!Number.isFinite(count) || count <= 0) continue;
-    for (let index = 0; index < count; index += 1) {
+  for (const [logicalKey, entry] of Object.entries(meta)) {
+    for (let index = 0; index < entry.chunks; index += 1) {
       keys.push(chunkKey(logicalKey, index));
     }
   }
 
   const values = keys.length > 0 ? await getValues(bridge, keys) : new Map<string, string>();
   const out = new Map<string, string>();
-  for (const [logicalKey, count] of Object.entries(meta)) {
+  for (const [logicalKey, entry] of Object.entries(meta)) {
     let assembled = '';
-    for (let index = 0; index < count; index += 1) {
+    for (let index = 0; index < entry.chunks; index += 1) {
       assembled += values.get(chunkKey(logicalKey, index)) ?? '';
     }
-    if (assembled) out.set(logicalKey, assembled);
+    // A short value means a truncated or half-written save: never load it.
+    if (assembled.length !== entry.length) continue;
+    out.set(logicalKey, assembled);
   }
-  return out;
+  return { values: out, meta };
 }
 
 /**
@@ -115,16 +151,62 @@ export async function createVkSaveStorage(
   const debounceMs = options.debounceMs ?? DEFAULT_DEBOUNCE_MS;
 
   const memory = new Map<string, string>();
-  const chunksByKey = new Map<string, string[]>();
   const dirty = new Set<string>();
   let vkBroken = false;
   let timer: ReturnType<typeof setTimeout> | null = null;
 
+  const readFallback = (key: string): string | null => {
+    if (!fallback) return null;
+    try {
+      return fallback.getItem(key);
+    } catch {
+      return null;
+    }
+  };
+
   const writeFallback = (key: string): void => {
     if (!fallback) return;
-    const value = memory.get(key);
-    if (value === undefined) fallback.removeItem(key);
-    else fallback.setItem(key, value);
+    try {
+      const value = memory.get(key);
+      if (value === undefined) fallback.removeItem(key);
+      else fallback.setItem(key, value);
+    } catch {
+      // Private mode or quota: VK remains the primary channel.
+    }
+  };
+
+  const adopt = (key: string, value: string): void => {
+    memory.set(key, value);
+  };
+
+  /** Never let an unreadable remote value overwrite a readable local one. */
+  const choose = (remote: string | null, local: string | null): string | null => {
+    if (remote === null) return local;
+    if (local === null) return remote;
+    if (storedAt(local) > storedAt(remote)) return local;
+    if (!parseSave(remote) && parseSave(local)) return local;
+    return remote;
+  };
+
+  const sendBatch = async (batch: string[]): Promise<void> => {
+    const meta: Meta = {};
+    for (const [key, value] of memory) {
+      meta[key] = { chunks: chunkValue(value).length, length: value.length };
+    }
+    for (const key of batch) {
+      const chunks = chunkValue(memory.get(key) ?? '');
+      for (let index = 0; index < chunks.length; index += 1) {
+        await bridge.send('VKWebAppStorageSet', {
+          key: chunkKey(key, index),
+          value: chunks[index],
+        });
+      }
+    }
+    // Meta goes last: a half-written save is never picked up.
+    await bridge.send('VKWebAppStorageSet', {
+      key: META_KEY,
+      value: JSON.stringify(meta),
+    });
   };
 
   const flush = async (): Promise<void> => {
@@ -139,28 +221,17 @@ export async function createVkSaveStorage(
     }
 
     try {
-      const meta: Record<string, number> = {};
-      for (const [logicalKey, chunks] of chunksByKey) {
-        meta[logicalKey] = chunks.length;
-      }
-      for (const key of batch) {
-        const chunks = chunksByKey.get(key) ?? [];
-        for (let index = 0; index < chunks.length; index += 1) {
-          await bridge.send('VKWebAppStorageSet', {
-            key: chunkKey(key, index),
-            value: chunks[index],
-          });
-        }
-      }
-      // Meta goes last: a half-written save is never picked up.
-      await bridge.send('VKWebAppStorageSet', {
-        key: META_KEY,
-        value: JSON.stringify(meta),
-      });
+      await sendBatch(batch);
       for (const key of batch) writeFallback(key);
     } catch {
-      vkBroken = true;
-      for (const key of batch) writeFallback(key);
+      try {
+        await sendBatch(batch);
+        for (const key of batch) writeFallback(key);
+        return;
+      } catch {
+        vkBroken = true;
+        for (const key of batch) writeFallback(key);
+      }
     }
   };
 
@@ -172,55 +243,56 @@ export async function createVkSaveStorage(
     }, debounceMs);
   };
 
-  let vkValues: Map<string, string> | null = null;
+  let loaded: Loaded | null = null;
   try {
-    vkValues = await withTimeout(readAll(bridge), timeoutMs);
+    loaded = await withTimeout(readAll(bridge), timeoutMs);
   } catch {
-    vkValues = null;
+    try {
+      loaded = await withTimeout(readAll(bridge), timeoutMs);
+    } catch {
+      loaded = null;
+    }
   }
 
-  if (!vkValues) {
+  if (!loaded) {
+    // Without a successful read we cannot tell which copy is newer, and writing
+    // blind could clobber a newer cloud save. Stay local for this session.
     vkBroken = true;
   } else {
-    const keys = new Set<string>(vkValues.keys());
-    for (const key of keys) {
-      const remote = vkValues.get(key) ?? null;
-      const local = fallback?.getItem(key) ?? null;
-      const takeLocal = local !== null && storedAt(local) > storedAt(remote);
-      const chosen = takeLocal ? local : remote;
+    for (const [key, remote] of loaded.values) {
+      const local = readFallback(key);
+      const chosen = choose(remote, local);
       if (chosen === null) continue;
-      memory.set(key, chosen);
-      chunksByKey.set(key, chunkValue(chosen));
-      if (takeLocal) {
-        dirty.add(key);
-      } else if (fallback && local !== chosen) {
-        fallback.setItem(key, chosen);
-      }
+      adopt(key, chosen);
+      if (chosen === local) dirty.add(key);
+      else if (local !== chosen) writeFallback(key);
     }
     if (dirty.size > 0) schedule();
   }
 
   return {
     getItem(key: string): string | null {
-      if (!memory.has(key) && vkBroken && fallback) {
-        const value = fallback.getItem(key);
-        if (value !== null) {
-          memory.set(key, value);
-          chunksByKey.set(key, chunkValue(value));
-        }
+      const cached = memory.get(key) ?? null;
+      const local = readFallback(key);
+      if (local === null) return cached;
+      const chosen = choose(cached, local);
+      if (chosen === local && chosen !== cached) {
+        // A local-only or fresher copy migrates up to VK on the next flush.
+        adopt(key, local);
+        dirty.add(key);
+        if (vkBroken) writeFallback(key);
+        else schedule();
       }
       return memory.get(key) ?? null;
     },
     setItem(key: string, value: string): void {
-      memory.set(key, value);
-      chunksByKey.set(key, chunkValue(value));
+      adopt(key, value);
       dirty.add(key);
       if (vkBroken) writeFallback(key);
       else schedule();
     },
     removeItem(key: string): void {
       memory.delete(key);
-      chunksByKey.delete(key);
       dirty.add(key);
       if (vkBroken) writeFallback(key);
       else schedule();

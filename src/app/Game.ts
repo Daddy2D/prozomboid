@@ -13,6 +13,7 @@ import {
   type TutorialSignal,
   type TutorialStep,
 } from '@/game/tutorial/Tutorial';
+import { initialLanguage } from '@/app/initialLanguage';
 import { previousUtcDateKey } from '@/core/save/Daily';
 import type { GameMode } from '@/core/save/GameMode';
 import { SaveStore, type SaveData } from '@/core/save/SaveStore';
@@ -75,6 +76,7 @@ export class Game {
   private lastRunGold = 0;
   private goldDoubled = false;
   private tutorialStep: TutorialStep = 'done';
+  private revivePending = false;
 
   constructor(canvas: HTMLCanvasElement, uiRoot: HTMLElement, platform: Platform) {
     this.platform = platform;
@@ -84,7 +86,20 @@ export class Game {
     this.renderer = new Renderer(canvas);
     canvas.addEventListener('pointerdown', this.handleFieldPointer);
 
-    const save = this.saveStore.load();
+    let save = this.saveStore.load();
+    if (!this.saveStore.hasSave()) {
+      const language = initialLanguage(
+        false,
+        save.settings.language,
+        platform.locale,
+      );
+      if (language !== save.settings.language) {
+        save = this.saveStore.save({
+          ...save,
+          settings: { ...save.settings, language },
+        });
+      }
+    }
     this.currentStage = save.stage;
     this.settings = save.settings;
     this.audio.setMuted(save.muted);
@@ -940,7 +955,21 @@ export class Game {
   }
 
   private async handleAdRevive(): Promise<void> {
-    if (!(await this.offers.claim('revive'))) {
+    if (this.state !== 'reviveOffer' || this.revivePending) return;
+    this.revivePending = true;
+    this.ui.setRevivePending(true);
+
+    let rewarded = false;
+    try {
+      rewarded = await this.offers.claim('revive');
+    } finally {
+      this.revivePending = false;
+      this.ui.setRevivePending(false);
+    }
+
+    // The player may have closed the offer or restarted while the ad loaded.
+    if (this.state !== 'reviveOffer') return;
+    if (!rewarded) {
       this.finishRun();
       return;
     }
@@ -956,6 +985,7 @@ export class Game {
   }
 
   private handleAdReviveSkip(): void {
+    if (this.state !== 'reviveOffer') return;
     this.finishRun();
   }
 
@@ -993,6 +1023,7 @@ export class Game {
       this.ui.showToast(this.ui.translate('toast.adUnavailable'), 'danger');
       return;
     }
+    if (this.state !== 'gameover') return;
     this.goldDoubled = true;
     const run = this.simulation.run;
     const saved = this.saveStore.addGold(this.lastRunGold, run.time, run.kills);
@@ -1019,11 +1050,13 @@ export class Game {
       this.ui.showToast(this.ui.translate('toast.adUnavailable'), 'danger');
       return;
     }
+    if (this.state !== 'menu') return;
     const save = this.saveStore.grantAdChevron(this.today());
     this.ui.showClasses(save, this.canOffer('chevron'));
   }
 
   private finishRun(): void {
+    if (this.state === 'gameover' || this.state === 'victory') return;
     this.goldDoubled = false;
     const beforeAchievements = this.saveStore.load();
     const run = this.simulation.run;
