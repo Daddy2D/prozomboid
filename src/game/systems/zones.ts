@@ -53,7 +53,7 @@ export function zoneSystem(ctx: SimContext, dt: number): void {
         if (zone.healPerSecond && playerHealth) {
           playerHealth.hp = Math.min(
             playerHealth.maxHp,
-            playerHealth.hp + zone.healPerSecond * dt,
+            playerHealth.hp + zone.healPerSecond * run.stats.healMul * dt,
           );
         }
       }

@@ -315,7 +315,7 @@ export class Simulation {
       const auraRegen = run.cemeteryAura ? 0.6 : 0;
       health.hp = Math.min(
         health.maxHp,
-        health.hp + (run.stats.regen + auraRegen) * dt,
+        health.hp + (run.stats.regen + auraRegen) * run.stats.healMul * dt,
       );
     }
 

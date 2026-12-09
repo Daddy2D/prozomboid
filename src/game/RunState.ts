@@ -27,6 +27,8 @@ export interface RunStats {
   magnetMul: number;
   armor: number;
   regen: number;
+  /** Multiplier applied to every heal: pickups, regen, heal zones. */
+  healMul: number;
   xpMul: number;
   /** Fraction of hostile projectile damage ignored (0..0.75). */
   projectileResist: number;
@@ -44,6 +46,7 @@ export function createStats(): RunStats {
     magnetMul: 1,
     armor: 0,
     regen: 0,
+    healMul: 1,
     xpMul: 1,
     projectileResist: 0,
     backfireChance: 0,

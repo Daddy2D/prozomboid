@@ -111,7 +111,10 @@ export function pickupSystem(ctx: SimContext): void {
     } else {
       const health = world.get<Health>(run.player, Comp.Health);
       if (health) {
-        const heal = Math.max(1, Math.round(health.maxHp * pickup.value));
+        const heal = Math.max(
+          1,
+          Math.round(health.maxHp * pickup.value * run.stats.healMul),
+        );
         health.hp = Math.min(health.maxHp, health.hp + heal);
         run.healingDone += heal;
         effects.text(transform.x, transform.y - 12, `+${heal} HP`, COLORS.health, 14);

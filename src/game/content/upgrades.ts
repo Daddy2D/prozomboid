@@ -148,11 +148,11 @@ const haste = passive('haste', 'Скорострельность', '−8% вре
   ctx.run.stats.cooldownMul *= 0.92;
 });
 
-const vitality = passive('vitality', 'Живучесть', '+20 к максимуму HP и лечение на 20.', 82, 5, (ctx) => {
+const vitality = passive('vitality', 'Живучесть', '+20 к максимуму HP и +10% к эффективности лечения.', 82, 5, (ctx) => {
   const health = ctx.world.get<Health>(ctx.player, Comp.Health);
   if (!health) return;
   health.maxHp += 20;
-  health.hp = Math.min(health.maxHp, health.hp + 20);
+  ctx.run.stats.healMul += 0.1;
 });
 
 const magnet = passive('magnet', 'Магнит', '+25% к радиусу сбора опыта.', 58, 5, (ctx) => {
