@@ -367,8 +367,8 @@ const CONTENT: Record<string, ContentEntry> = {
     tr: { name: 'Atış Hızı', description: '−%8 silah bekleme süresi.' },
   },
   'passive:vitality': {
-    en: { name: 'Vitality', description: '+20 max HP and heal 20.' },
-    tr: { name: 'Dayanıklılık', description: '+20 maks. can ve 20 iyileşme.' },
+    en: { name: 'Vitality', description: '+20 max HP and +10% healing effectiveness.' },
+    tr: { name: 'Dayanıklılık', description: '+20 maks. can ve +%10 iyileştirme etkinliği.' },
   },
   'passive:magnet': {
     en: { name: 'Magnet', description: '+25% XP pickup radius.' },
