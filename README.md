@@ -12,6 +12,12 @@
 
 ![status](https://img.shields.io/badge/status-playable_prototype-8ef07a)
 
+![Меню игры PROZOMB_ID](docs/screenshots/ru/01-menu.png)
+
+| Геймплей | Мастерская |
+|---|---|
+| ![Геймплей: город, орда, HUD](docs/screenshots/ru/02-gameplay.png) | ![Мастерская: постоянные улучшения](docs/screenshots/ru/04-workshop.png) |
+
 ## Быстрый старт
 
 ```bash
