@@ -782,7 +782,7 @@ export class Renderer {
       'boss',
       x,
       y + radius * 0.95,
-      radius * 2.9,
+      Math.max(radius * 3.4, 96),
       run.time,
       {
         tint: renderable?.color ?? '#b23b3b',
@@ -943,6 +943,15 @@ export class Renderer {
     const sx = (transform.x - camX) * zoom + this.width / 2;
     const sy = (transform.y - camY) * zoom + this.height / 2;
     const margin = 64;
+    // The marker is an off-screen pointer; on screen the boss speaks for itself.
+    if (
+      sx > margin &&
+      sx < this.width - margin &&
+      sy > margin &&
+      sy < this.height - margin
+    ) {
+      return;
+    }
     const pulse = 0.75 + 0.25 * Math.abs(Math.sin(run.time * 3.5));
 
     const playerTransform = world.get<Transform>(run.player, Comp.Transform);
