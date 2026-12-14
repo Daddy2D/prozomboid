@@ -79,7 +79,7 @@ export class Renderer {
     if (!worldContext) throw new Error('Canvas 2D is not supported in this browser');
     this.worldCtx = worldContext;
     this.worldCtx.imageSmoothingEnabled = false;
-    characterSprites.preload(['player', 'zombie']);
+    characterSprites.preload(['player', 'zombie', 'boss']);
     pixelFx.preload([
       'bullet-impact',
       'collect-burst',
@@ -776,6 +776,24 @@ export class Renderer {
     ctx.arc(x, y, radius + 9 + Math.sin(run.time * 3 + entity) * 3, 0, Math.PI * 2);
     ctx.stroke();
     ctx.setLineDash([]);
+
+    const bossDrawn = characterSprites.draw(
+      ctx,
+      'boss',
+      x,
+      y + radius * 0.95,
+      radius * 2.9,
+      run.time,
+      {
+        tint: renderable?.color ?? '#b23b3b',
+        tintEye: accent,
+        tag: 'idle',
+      },
+    );
+    if (bossDrawn) {
+      ctx.restore();
+      return;
+    }
 
     ctx.fillStyle = tag?.enraged ? '#c93f36' : renderable?.color ?? '#b23b3b';
     ctx.beginPath();

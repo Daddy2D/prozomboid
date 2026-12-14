@@ -24,6 +24,7 @@ interface Sheet {
 
 export interface DrawOptions {
   tint?: string;
+  tintEye?: string;
   tag?: string;
   flip?: boolean;
 }
@@ -31,6 +32,9 @@ export interface DrawOptions {
 /** Base colours of the zombie sheet that get remapped per enemy type. */
 const ZOMBIE_BODY = '#5a6b57';
 const ZOMBIE_SHADE = '#3f4d40';
+const BOSS_BODY = '#7a6a55';
+const BOSS_SHADE = '#54493b';
+const BOSS_EYE = '#f26a2e';
 
 function hexToRgb(hex: string): [number, number, number] {
   const value = hex.replace('#', '');
@@ -102,7 +106,9 @@ class CharacterSprites {
   ): boolean {
     const sheet = this.sheets.get(id);
     if (!sheet) return false;
-    const image = options.tint ? this.tint(id, sheet, options.tint) : sheet.image;
+    const image = options.tint
+      ? this.tint(id, sheet, options.tint, options.tintEye)
+      : sheet.image;
 
     const tag = options.tag ? sheet.tags.get(options.tag) : undefined;
     const from = tag?.from ?? 0;
@@ -137,10 +143,17 @@ class CharacterSprites {
     return true;
   }
 
-  /** Recolours the zombie body and shade once per enemy colour. */
-  private tint(id: string, sheet: Sheet, color: string): CanvasImageSource {
-    if (id !== 'zombie') return sheet.image;
-    const key = color.toLowerCase();
+  /** Recolours body, shade and eyes once per enemy or boss colour. */
+  private tint(
+    id: string,
+    sheet: Sheet,
+    color: string,
+    eye?: string,
+  ): CanvasImageSource {
+    if (id === 'player') return sheet.image;
+    const bodyHex = id === 'boss' ? BOSS_BODY : ZOMBIE_BODY;
+    const shadeHex = id === 'boss' ? BOSS_SHADE : ZOMBIE_SHADE;
+    const key = `${color.toLowerCase()}|${(eye ?? '').toLowerCase()}`;
     let cache = this.recolored.get(id);
     if (!cache) {
       cache = new Map();
@@ -158,10 +171,12 @@ class CharacterSprites {
     ctx.drawImage(sheet.image, 0, 0);
     const data = ctx.getImageData(0, 0, canvas.width, canvas.height);
     const pixels = data.data;
-    const body = hexToRgb(key);
-    const shade = hexToRgb(shadeColor(key, 0.7));
-    const base = hexToRgb(ZOMBIE_BODY);
-    const baseShade = hexToRgb(ZOMBIE_SHADE);
+    const body = hexToRgb(color);
+    const shade = hexToRgb(shadeColor(color, 0.7));
+    const base = hexToRgb(bodyHex);
+    const baseShade = hexToRgb(shadeHex);
+    const baseEye = hexToRgb(BOSS_EYE);
+    const eyeRgb = eye ? hexToRgb(eye) : null;
     const same = (i: number, rgb: number[]) =>
       pixels[i] === rgb[0] && pixels[i + 1] === rgb[1] && pixels[i + 2] === rgb[2];
 
@@ -175,6 +190,10 @@ class CharacterSprites {
         pixels[i] = shade[0];
         pixels[i + 1] = shade[1];
         pixels[i + 2] = shade[2];
+      } else if (eyeRgb && id === 'boss' && same(i, baseEye)) {
+        pixels[i] = eyeRgb[0];
+        pixels[i + 1] = eyeRgb[1];
+        pixels[i + 2] = eyeRgb[2];
       }
     }
     ctx.putImageData(data, 0, 0);
