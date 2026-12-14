@@ -1,4 +1,4 @@
-import { COLORS, PLAYER } from '@/app/config';
+import { COLORS } from '@/app/config';
 import { characterSprites } from '@/render/characterSprites';
 import { pixelFx } from '@/render/pixelFx';
 import { bufferSize, snapToPixel, worldScale } from '@/render/pixelScale';
@@ -235,7 +235,6 @@ export class Renderer {
     this.drawBeams(world, run);
     if (!isMenu) this.drawBossTelegraphs(world, run);
     effects.drawWorld(ctx);
-    if (!isMenu) this.drawPlayerMarker(world, run, alpha);
 
     // Upscale the buffer without smoothing, then draw crisp text on top.
     const screen = this.screenCtx;
@@ -328,23 +327,6 @@ export class Renderer {
     ctx.globalAlpha = 1;
   }
 
-  private drawPlayerMarker(world: World, run: RunState, alpha: number): void {
-    const ctx = this.ctx;
-    const transform = world.get<Transform>(run.player, Comp.Transform);
-    if (!transform) return;
-
-    const x = transform.px + (transform.x - transform.px) * alpha;
-    const y = transform.py + (transform.y - transform.py) * alpha;
-    ctx.save();
-    ctx.globalAlpha = 0.62;
-    ctx.strokeStyle = COLORS.player;
-    ctx.lineWidth = 1.5;
-    ctx.beginPath();
-    ctx.arc(x, y, PLAYER.radius + 3, 0, Math.PI * 2);
-    ctx.stroke();
-    ctx.restore();
-  }
-
   private drawPlayer(x: number, y: number, radius: number, run: RunState): void {
     const ctx = this.ctx;
     const invulnerable = run.time < run.playerInvulnUntil;
@@ -355,7 +337,7 @@ export class Renderer {
       'player',
       x,
       y + radius * 0.95,
-      radius * 2.7,
+      radius * 3.0,
       run.time,
     );
     if (!drawn) {
@@ -407,8 +389,9 @@ export class Renderer {
         'zombie',
         x,
         y + radius * 0.95,
-        radius * 2.7,
+        radius * 3.1,
         performance.now() / 1000,
+        color,
       )
     ) {
       if (flashing) {

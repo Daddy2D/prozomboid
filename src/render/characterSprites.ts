@@ -21,6 +21,35 @@ interface Sheet {
   frames: SheetFrame[];
 }
 
+/** Base colours of the zombie sheet that get remapped per enemy type. */
+const ZOMBIE_BODY = '#5a6b57';
+const ZOMBIE_SHADE = '#3f4d40';
+
+function hexToRgb(hex: string): [number, number, number] {
+  const value = hex.replace('#', '');
+  const full =
+    value.length === 3
+      ? value
+          .split('')
+          .map((part) => part + part)
+          .join('')
+      : value;
+  return [
+    parseInt(full.slice(0, 2), 16),
+    parseInt(full.slice(2, 4), 16),
+    parseInt(full.slice(4, 6), 16),
+  ];
+}
+
+function shadeColor(hex: string, factor: number): string {
+  const [r, g, b] = hexToRgb(hex);
+  const to = (value: number) =>
+    Math.max(0, Math.min(255, Math.round(value * factor)))
+      .toString(16)
+      .padStart(2, '0');
+  return `#${to(r)}${to(g)}${to(b)}`;
+}
+
 /** Frame index for an animation whose frames have their own durations. */
 export function frameAt(
   time: number,
@@ -41,6 +70,7 @@ export function frameAt(
 class CharacterSprites {
   private readonly sheets = new Map<string, Sheet>();
   private readonly pending = new Map<string, Promise<void>>();
+  private readonly recolored = new Map<string, Map<string, HTMLCanvasElement>>();
 
   preload(ids: readonly string[]): void {
     for (const id of ids) void this.load(id);
@@ -61,9 +91,11 @@ class CharacterSprites {
     feetY: number,
     worldSize: number,
     time: number,
+    tint?: string,
   ): boolean {
     const sheet = this.sheets.get(id);
     if (!sheet) return false;
+    const image = tint ? this.tint(id, sheet, tint) : sheet.image;
 
     const durations = sheet.frames.map((frame) => frame.duration || 100);
     const index = frameAt(time, durations, sheet.frames.length);
@@ -75,7 +107,7 @@ class CharacterSprites {
     const smoothing = ctx.imageSmoothingEnabled;
     ctx.imageSmoothingEnabled = false;
     ctx.drawImage(
-      sheet.image,
+      image,
       frame.x,
       frame.y,
       frame.w,
@@ -87,6 +119,51 @@ class CharacterSprites {
     );
     ctx.imageSmoothingEnabled = smoothing;
     return true;
+  }
+
+  /** Recolours the zombie body and shade once per enemy colour. */
+  private tint(id: string, sheet: Sheet, color: string): CanvasImageSource {
+    if (id !== 'zombie') return sheet.image;
+    const key = color.toLowerCase();
+    let cache = this.recolored.get(id);
+    if (!cache) {
+      cache = new Map();
+      this.recolored.set(id, cache);
+    }
+    const cached = cache.get(key);
+    if (cached) return cached;
+
+    const canvas = document.createElement('canvas');
+    canvas.width = sheet.image.width;
+    canvas.height = sheet.image.height;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return sheet.image;
+
+    ctx.drawImage(sheet.image, 0, 0);
+    const data = ctx.getImageData(0, 0, canvas.width, canvas.height);
+    const pixels = data.data;
+    const body = hexToRgb(key);
+    const shade = hexToRgb(shadeColor(key, 0.7));
+    const base = hexToRgb(ZOMBIE_BODY);
+    const baseShade = hexToRgb(ZOMBIE_SHADE);
+    const same = (i: number, rgb: number[]) =>
+      pixels[i] === rgb[0] && pixels[i + 1] === rgb[1] && pixels[i + 2] === rgb[2];
+
+    for (let i = 0; i < pixels.length; i += 4) {
+      if (pixels[i + 3] === 0) continue;
+      if (same(i, base)) {
+        pixels[i] = body[0];
+        pixels[i + 1] = body[1];
+        pixels[i + 2] = body[2];
+      } else if (same(i, baseShade)) {
+        pixels[i] = shade[0];
+        pixels[i + 1] = shade[1];
+        pixels[i + 2] = shade[2];
+      }
+    }
+    ctx.putImageData(data, 0, 0);
+    cache.set(key, canvas);
+    return canvas;
   }
 
   private load(id: string): Promise<void> {
