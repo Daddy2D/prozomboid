@@ -20,6 +20,7 @@ interface PixelInstance {
   y: number;
   age: number;
   scale: number;
+  flip: boolean;
 }
 
 interface SheetMeta {
@@ -58,12 +59,15 @@ const LIMITS: Readonly<Record<string, number>> = {
   'bullet-impact': 16,
   'collect-burst': 12,
   'cartoon-pow': 4,
+  poof: 10,
+  'heart-pickup': 6,
 };
 
 /** Minimum time between spawns of the same effect, seconds. */
 const INTERVAL: Readonly<Record<string, number>> = {
   'bullet-impact': 0.05,
   'collect-burst': 0.08,
+  poof: 0.05,
 };
 
 export class PixelFx {
@@ -76,7 +80,7 @@ export class PixelFx {
     for (const id of ids) void this.load(id);
   }
 
-  spawn(id: string, x: number, y: number, scale: number): void {
+  spawn(id: string, x: number, y: number, scale: number, flip = false): void {
     const sheet = this.sheets.get(id);
     if (!sheet) return;
 
@@ -101,7 +105,7 @@ export class PixelFx {
       }
     }
 
-    this.instances.push({ sheet, x, y, age: 0, scale });
+    this.instances.push({ sheet, x, y, age: 0, scale, flip });
   }
 
   update(dt: number): void {
@@ -128,7 +132,7 @@ export class PixelFx {
       const { sx, sy } = sheetRect(frame, sheet.frameWidth, sheet.frameHeight, sheet.columns);
       ctx.save();
       ctx.translate(instance.x, instance.y);
-      ctx.scale(instance.scale, instance.scale);
+      ctx.scale(instance.flip ? -instance.scale : instance.scale, instance.scale);
       ctx.drawImage(
         sheet.image,
         sx,

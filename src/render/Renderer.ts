@@ -65,7 +65,13 @@ export class Renderer {
     const context = canvas.getContext('2d');
     if (!context) throw new Error('Canvas 2D is not supported in this browser');
     this.ctx = context;
-    pixelFx.preload(['bullet-impact', 'collect-burst', 'cartoon-pow']);
+    pixelFx.preload([
+      'bullet-impact',
+      'collect-burst',
+      'cartoon-pow',
+      'poof',
+      'heart-pickup',
+    ]);
 
     window.addEventListener('resize', this.handleResize);
     if (typeof ResizeObserver !== 'undefined') {

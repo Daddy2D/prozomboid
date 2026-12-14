@@ -660,7 +660,25 @@ export class Game {
         }
         if (event.type === 'hit') {
           if (event.x !== undefined && event.y !== undefined) {
-            this.simulation.effects.gunHit(event.x, event.y);
+            const player = this.simulation.world.get<Transform>(
+              this.simulation.run.player,
+              Comp.Transform,
+            );
+            this.simulation.effects.gunHit(
+              event.x,
+              event.y,
+              player ? event.x < player.x : false,
+            );
+          }
+        }
+        if (event.type === 'kill') {
+          if (event.x !== undefined && event.y !== undefined) {
+            this.simulation.effects.deathPoof(event.x, event.y);
+          }
+        }
+        if (event.type === 'heal') {
+          if (event.x !== undefined && event.y !== undefined) {
+            this.simulation.effects.healBurst(event.x, event.y);
           }
         }
         if (event.type === 'explosion') {

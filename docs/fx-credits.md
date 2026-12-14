@@ -10,6 +10,8 @@
 | `bullet-impact` | `impacts/bullet-impact` | 43 | 152×100 | попадание пули по врагу (`hit`) |
 | `collect-burst` | `pickups/collect-burst` | 42 | 112×108 | подбор кристалла/аптечки (`pickup`, `heal`) |
 | `cartoon-pow` | `explosions/cartoon-pow` | 33 | 184×144 | взрыв (`explosion`: гранаты, миномёт, боссы) |
+| `poof` | `spawn/poof` | 49 | 112×92 | смерть зомби (`kill`) |
+| `heart-pickup` | `pickups/heart-pickup` | 36 | 56×60 | подбор аптечки (`heal`) |
 
 Часть эффектов адаптирована из открытых работ Sprite Fusion под MIT:
 Copyright (c) 2026 Hugo Duprez. У каждого исходника в pixelfx есть заголовок
@@ -29,4 +31,5 @@ Copy-Item records\impacts\bullet-impact\bullet-impact.* E:\Daddy2D_Projects\proj
 - `src/render/pixelFx.ts` — загрузка листа, пул инстансов, отрисовка в мировых координатах.
 - `src/render/Effects.ts` — методы `gunHit`, `pickupBurst`, `bigPow` и вызов отрисовки.
 - `src/app/Game.ts` — события `hit`, `pickup`, `explosion` превращаются в эффекты.
-- Лимиты: 16 попаданий, 12 подборов, 4 взрыва одновременно; у частых эффектов есть минимальный интервал.
+- Лимиты: 16 попаданий, 12 подборов, 10 смертей, 6 лечений, 4 взрыва одновременно; у частых эффектов есть минимальный интервал.
+- Попадание разворачивается по горизонтали, если точка попадания левее игрока.

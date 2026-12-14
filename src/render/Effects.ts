@@ -79,12 +79,20 @@ export class Effects {
   }
 
   /** Pixel-art sprites from pixelfx; assets may still be loading, then no-op. */
-  gunHit(x: number, y: number): void {
-    pixelFx.spawn('bullet-impact', x, y, 0.45);
+  gunHit(x: number, y: number, flip = false): void {
+    pixelFx.spawn('bullet-impact', x, y, 0.45, flip);
   }
 
   pickupBurst(x: number, y: number): void {
     pixelFx.spawn('collect-burst', x, y, 0.4);
+  }
+
+  deathPoof(x: number, y: number): void {
+    pixelFx.spawn('poof', x, y, 0.42);
+  }
+
+  healBurst(x: number, y: number): void {
+    pixelFx.spawn('heart-pickup', x, y, 0.55);
   }
 
   bigPow(x: number, y: number): void {
