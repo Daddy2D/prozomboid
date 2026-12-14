@@ -15,7 +15,10 @@ type TileName =
   | 'dash'
   | 'dashV'
   | 'crosswalk'
-  | 'crosswalkV';
+  | 'crosswalkV'
+  | 'brick'
+  | 'manhole'
+  | 'pothole';
 
 interface TileFrame {
   frame: { x: number; y: number; w: number; h: number };

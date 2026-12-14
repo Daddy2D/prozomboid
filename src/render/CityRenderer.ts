@@ -582,6 +582,14 @@ function drawRoadMarkings(
         40,
         0.45,
       );
+
+      const hash = ((cx * 73856093) ^ (cy * 19349663)) >>> 0;
+      if ((hash & 3) === 0) {
+        tilePatterns.overlay(ctx, 'manhole', ix + ROAD + 48, iy + ROAD / 2 - 16, 32, 32, 0.85);
+      }
+      if ((hash & 7) === 3) {
+        tilePatterns.overlay(ctx, 'pothole', ix + ROAD / 2 - 16, iy + ROAD + 48, 32, 32, 0.75);
+      }
     }
   }
 
@@ -717,6 +725,22 @@ function drawBuilding(ctx: CanvasRenderingContext2D, building: Building): void {
       ctx.lineTo(rect.x + rect.w - 2, y);
     }
     ctx.stroke();
+  }
+
+  // Facade: a brick band under the roof with lit windows and a door.
+  const band = 14;
+  for (const rect of building.rects) {
+    ctx.fillStyle = 'rgba(14, 12, 10, 0.92)';
+    ctx.fillRect(rect.x, rect.y + rect.h, rect.w, band);
+    tilePatterns.overlay(ctx, 'brick', rect.x, rect.y + rect.h, rect.w, band, 0.9);
+
+    for (let x = rect.x + 14; x + 8 < rect.x + rect.w - 10; x += 34) {
+      ctx.fillStyle = building.accent;
+      ctx.fillRect(x, rect.y + rect.h + 4, 8, 6);
+    }
+
+    ctx.fillStyle = 'rgba(5, 7, 5, 0.95)';
+    ctx.fillRect(rect.x + rect.w / 2 - 7, rect.y + rect.h + 1, 14, band - 2);
   }
 
   drawWindows(ctx, building);
