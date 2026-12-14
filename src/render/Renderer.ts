@@ -1,5 +1,6 @@
 import { COLORS, PLAYER } from '@/app/config';
 import { pixelFx } from '@/render/pixelFx';
+import { bufferSize, snapToPixel, worldScale } from '@/render/pixelScale';
 import type { Entity, World } from '@/core/ecs/World';
 import type { GraphicsQuality, Language } from '@/core/settings';
 import {
@@ -40,7 +41,12 @@ interface DepthEntry {
  * implementation can be swapped for PixiJS/WebGL without touching gameplay.
  */
 export class Renderer {
-  private readonly ctx: CanvasRenderingContext2D;
+  private readonly screenCtx: CanvasRenderingContext2D;
+  private ctx: CanvasRenderingContext2D;
+  private readonly worldCanvas: HTMLCanvasElement;
+  private readonly worldCtx: CanvasRenderingContext2D;
+  private bufferWidth = 1;
+  private bufferHeight = 1;
   private width = 0;
   private height = 0;
   private dpr = 1;
@@ -64,7 +70,14 @@ export class Renderer {
   constructor(private readonly canvas: HTMLCanvasElement) {
     const context = canvas.getContext('2d');
     if (!context) throw new Error('Canvas 2D is not supported in this browser');
+    this.screenCtx = context;
     this.ctx = context;
+
+    this.worldCanvas = document.createElement('canvas');
+    const worldContext = this.worldCanvas.getContext('2d', { alpha: false });
+    if (!worldContext) throw new Error('Canvas 2D is not supported in this browser');
+    this.worldCtx = worldContext;
+    this.worldCtx.imageSmoothingEnabled = false;
     pixelFx.preload([
       'bullet-impact',
       'collect-burst',
@@ -140,6 +153,15 @@ export class Renderer {
     this.dpr = dpr;
     this.canvas.width = Math.max(1, Math.floor(width * dpr));
     this.canvas.height = Math.max(1, Math.floor(height * dpr));
+
+    const buffer = bufferSize(width, height);
+    if (buffer.width !== this.bufferWidth || buffer.height !== this.bufferHeight) {
+      this.bufferWidth = buffer.width;
+      this.bufferHeight = buffer.height;
+      this.worldCanvas.width = buffer.width;
+      this.worldCanvas.height = buffer.height;
+      this.worldCtx.imageSmoothingEnabled = false;
+    }
   }
 
   render(
@@ -153,8 +175,11 @@ export class Renderer {
     alpha: number,
     isMenu: boolean,
   ): void {
-    const ctx = this.ctx;
+    const ctx = this.worldCtx;
+    this.ctx = ctx;
     const zoom = camera.zoom;
+    const scale = worldScale(zoom);
+    const unitsPerPixel = scale > 0 ? 1 / scale : 1;
     const shakeX =
       this.screenShake && run.shake > 0
         ? (Math.random() * 2 - 1) * run.shake * 11
@@ -163,12 +188,8 @@ export class Renderer {
       this.screenShake && run.shake > 0
         ? (Math.random() * 2 - 1) * run.shake * 11
         : 0;
-    const camX = camera.x + shakeX;
-    const camY = camera.y + shakeY;
-
-    ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
-    ctx.fillStyle = COLORS.asphalt;
-    ctx.fillRect(0, 0, this.width, this.height);
+    const camX = snapToPixel(camera.x + shakeX, unitsPerPixel);
+    const camY = snapToPixel(camera.y + shakeY, unitsPerPixel);
 
     const halfWidth = this.width / (2 * zoom);
     const halfHeight = this.height / (2 * zoom);
@@ -177,13 +198,19 @@ export class Renderer {
     this.viewTop = camY - halfHeight - 80;
     this.viewBottom = camY + halfHeight + 80;
 
+    // World pass: low-resolution buffer, one buffer pixel per WORLD_PIXEL_CSS.
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.imageSmoothingEnabled = false;
+    ctx.fillStyle = COLORS.asphalt;
+    ctx.fillRect(0, 0, this.bufferWidth, this.bufferHeight);
+
     ctx.setTransform(
-      this.dpr * zoom,
+      scale,
       0,
       0,
-      this.dpr * zoom,
-      this.dpr * (this.width / 2 - camX * zoom),
-      this.dpr * (this.height / 2 - camY * zoom),
+      scale,
+      this.bufferWidth / 2 - camX * scale,
+      this.bufferHeight / 2 - camY * scale,
     );
 
     drawCity(
@@ -205,23 +232,51 @@ export class Renderer {
     this.drawProjectiles(world, run, alpha);
     this.drawBeams(world, run);
     if (!isMenu) this.drawBossTelegraphs(world, run);
-    effects.draw(ctx);
+    effects.drawWorld(ctx);
     if (!isMenu) this.drawPlayerMarker(world, run, alpha);
 
+    // Upscale the buffer without smoothing, then draw crisp text on top.
+    const screen = this.screenCtx;
+    this.ctx = screen;
+    screen.setTransform(1, 0, 0, 1, 0, 0);
+    screen.imageSmoothingEnabled = false;
+    screen.drawImage(
+      this.worldCanvas,
+      0,
+      0,
+      this.bufferWidth,
+      this.bufferHeight,
+      0,
+      0,
+      this.canvas.width,
+      this.canvas.height,
+    );
+    screen.imageSmoothingEnabled = true;
+
+    screen.setTransform(
+      this.dpr * zoom,
+      0,
+      0,
+      this.dpr * zoom,
+      this.dpr * (this.width / 2 - camX * zoom),
+      this.dpr * (this.height / 2 - camY * zoom),
+    );
+    effects.drawText(screen);
+
     // Screen-space post effects.
-    ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+    screen.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
     this.drawVignette();
     if (run.hitFlash > 0) {
       const flash = run.hitFlash * 0.24 * (this.flashReduction ? 0.35 : 1);
-      ctx.fillStyle = `rgba(255, 42, 42, ${flash.toFixed(3)})`;
-      ctx.fillRect(0, 0, this.width, this.height);
+      screen.fillStyle = `rgba(255, 42, 42, ${flash.toFixed(3)})`;
+      screen.fillRect(0, 0, this.width, this.height);
     }
     if (!isMenu) this.drawWeatherOverlay(world, run, camX, camY, zoom);
     if (!isMenu) this.drawBossMarker(world, run, camX, camY, zoom);
     if (!isMenu) this.drawRareDropMarker(rareDrop, run, camX, camY, zoom);
     if (isMenu) {
-      ctx.fillStyle = 'rgba(4, 8, 5, 0.35)';
-      ctx.fillRect(0, 0, this.width, this.height);
+      screen.fillStyle = 'rgba(4, 8, 5, 0.35)';
+      screen.fillRect(0, 0, this.width, this.height);
     }
   }
 

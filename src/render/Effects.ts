@@ -80,23 +80,23 @@ export class Effects {
 
   /** Pixel-art sprites from pixelfx; assets may still be loading, then no-op. */
   gunHit(x: number, y: number, flip = false): void {
-    pixelFx.spawn('bullet-impact', x, y, 0.45, flip);
+    pixelFx.spawn('bullet-impact', x, y, 0.6, flip);
   }
 
   pickupBurst(x: number, y: number): void {
-    pixelFx.spawn('collect-burst', x, y, 0.4);
+    pixelFx.spawn('collect-burst', x, y, 0.55);
   }
 
   deathPoof(x: number, y: number): void {
-    pixelFx.spawn('poof', x, y, 0.42);
+    pixelFx.spawn('poof', x, y, 0.6);
   }
 
   healBurst(x: number, y: number): void {
-    pixelFx.spawn('heart-pickup', x, y, 0.55);
+    pixelFx.spawn('heart-pickup', x, y, 0.7);
   }
 
   bigPow(x: number, y: number): void {
-    pixelFx.spawn('cartoon-pow', x, y, 0.55);
+    pixelFx.spawn('cartoon-pow', x, y, 0.7);
   }
 
   update(dt: number): void {
@@ -288,7 +288,8 @@ export class Effects {
     });
   }
 
-  draw(ctx: CanvasRenderingContext2D): void {
+  /** World-space pass: rings, particles and pixel sprites go to the low-res buffer. */
+  drawWorld(ctx: CanvasRenderingContext2D): void {
     for (const wave of this.shockwaves) {
       const progress = 1 - Math.max(0, wave.life / wave.maxLife);
       const radius = Math.max(4, wave.maxRadius * (0.12 + progress * 0.88));
@@ -313,7 +314,10 @@ export class Effects {
     // Sprite effects sit over particles but under damage text.
     ctx.globalAlpha = 1;
     pixelFx.draw(ctx);
+  }
 
+  /** Crisp pass: damage numbers stay readable above the pixelated world. */
+  drawText(ctx: CanvasRenderingContext2D): void {
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.lineJoin = 'round';

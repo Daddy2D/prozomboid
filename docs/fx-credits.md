@@ -29,7 +29,8 @@ Copy-Item records\impacts\bullet-impact\bullet-impact.* E:\Daddy2D_Projects\proj
 ## Как это подключено
 
 - `src/render/pixelFx.ts` — загрузка листа, пул инстансов, отрисовка в мировых координатах.
-- `src/render/Effects.ts` — методы `gunHit`, `pickupBurst`, `bigPow` и вызов отрисовки.
-- `src/app/Game.ts` — события `hit`, `pickup`, `explosion` превращаются в эффекты.
+- `src/render/Renderer.ts` — мир рисуется в буфер с шагом 2 CSS px и растягивается без сглаживания; камера привязана к пиксельной сетке, HUD и цифры урона остаются чёткими.
+- `src/render/Effects.ts` — методы `gunHit`, `pickupBurst`, `deathPoof`, `healBurst`, `bigPow`; мир и текст рисуются разными проходами.
+- `src/app/Game.ts` — события `hit`, `kill`, `pickup`, `heal`, `explosion` превращаются в эффекты.
 - Лимиты: 16 попаданий, 12 подборов, 10 смертей, 6 лечений, 4 взрыва одновременно; у частых эффектов есть минимальный интервал.
 - Попадание разворачивается по горизонтали, если точка попадания левее игрока.
