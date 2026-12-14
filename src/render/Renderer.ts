@@ -1,4 +1,5 @@
 import { COLORS, PLAYER } from '@/app/config';
+import { characterSprites } from '@/render/characterSprites';
 import { pixelFx } from '@/render/pixelFx';
 import { bufferSize, snapToPixel, worldScale } from '@/render/pixelScale';
 import type { Entity, World } from '@/core/ecs/World';
@@ -78,6 +79,7 @@ export class Renderer {
     if (!worldContext) throw new Error('Canvas 2D is not supported in this browser');
     this.worldCtx = worldContext;
     this.worldCtx.imageSmoothingEnabled = false;
+    characterSprites.preload(['player', 'zombie']);
     pixelFx.preload([
       'bullet-impact',
       'collect-burst',
@@ -348,23 +350,33 @@ export class Renderer {
     const invulnerable = run.time < run.playerInvulnUntil;
     ctx.globalAlpha = invulnerable ? 0.55 + 0.45 * Math.abs(Math.sin(run.time * 34)) : 1;
 
-    ctx.fillStyle = COLORS.player;
-    ctx.beginPath();
-    ctx.arc(x, y, radius, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.lineWidth = 2.5;
-    ctx.strokeStyle = '#171913';
-    ctx.stroke();
+    const drawn = characterSprites.draw(
+      ctx,
+      'player',
+      x,
+      y + radius * 0.95,
+      radius * 2.7,
+      run.time,
+    );
+    if (!drawn) {
+      ctx.fillStyle = COLORS.player;
+      ctx.beginPath();
+      ctx.arc(x, y, radius, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.lineWidth = 2.5;
+      ctx.strokeStyle = '#171913';
+      ctx.stroke();
 
-    ctx.fillStyle = COLORS.playerCore;
-    ctx.beginPath();
-    ctx.arc(x, y, radius * 0.42, 0, Math.PI * 2);
-    ctx.fill();
+      ctx.fillStyle = COLORS.playerCore;
+      ctx.beginPath();
+      ctx.arc(x, y, radius * 0.42, 0, Math.PI * 2);
+      ctx.fill();
 
-    ctx.fillStyle = 'rgba(23, 25, 19, 0.82)';
-    ctx.beginPath();
-    ctx.arc(x, y, radius * 0.16, 0, Math.PI * 2);
-    ctx.fill();
+      ctx.fillStyle = 'rgba(23, 25, 19, 0.82)';
+      ctx.beginPath();
+      ctx.arc(x, y, radius * 0.16, 0, Math.PI * 2);
+      ctx.fill();
+    }
     ctx.globalAlpha = 1;
 
     if (run.cemeteryAura) {
@@ -389,6 +401,28 @@ export class Renderer {
     defId: string | undefined,
     detail: boolean,
   ): void {
+    if (
+      characterSprites.draw(
+        ctx,
+        'zombie',
+        x,
+        y + radius * 0.95,
+        radius * 2.7,
+        performance.now() / 1000,
+      )
+    ) {
+      if (flashing) {
+        ctx.globalAlpha = 0.35;
+        ctx.fillStyle = '#fff3e0';
+        ctx.beginPath();
+        ctx.arc(x, y, radius, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.globalAlpha = 1;
+      }
+      if (detail) this.drawEnemySilhouette(ctx, x, y, radius, defId);
+      return;
+    }
+
     ctx.fillStyle = flashing ? '#fff3e0' : color;
     ctx.beginPath();
     ctx.arc(x, y, radius, 0, Math.PI * 2);
