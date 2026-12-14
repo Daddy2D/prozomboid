@@ -189,10 +189,14 @@ function drawStreetProps(
   ctx.fillStyle = '#d8a544';
   ctx.fillRect(lampX - 4, roadY - 20, 8, 3);
   ctx.save();
-  ctx.globalAlpha = 0.07;
+  ctx.globalAlpha = 0.14;
   ctx.fillStyle = '#ffd45e';
   ctx.beginPath();
-  ctx.arc(lampX, roadY - 18, 13, 0, Math.PI * 2);
+  ctx.arc(lampX, roadY - 18, 26, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.globalAlpha = 0.1;
+  ctx.beginPath();
+  ctx.arc(lampX, roadY - 18, 12, 0, Math.PI * 2);
   ctx.fill();
   ctx.restore();
 
@@ -730,17 +734,25 @@ function drawBuilding(ctx: CanvasRenderingContext2D, building: Building): void {
   // Facade: a brick band under the roof with lit windows and a door.
   const band = 14;
   for (const rect of building.rects) {
-    ctx.fillStyle = 'rgba(14, 12, 10, 0.92)';
+    ctx.fillStyle = 'rgba(38, 32, 25, 0.96)';
     ctx.fillRect(rect.x, rect.y + rect.h, rect.w, band);
-    tilePatterns.overlay(ctx, 'brick', rect.x, rect.y + rect.h, rect.w, band, 0.9);
+    tilePatterns.overlay(ctx, 'brick', rect.x, rect.y + rect.h, rect.w, band, 1);
+
+    ctx.fillStyle = 'rgba(230, 221, 196, 0.1)';
+    ctx.fillRect(rect.x, rect.y + rect.h, rect.w, 1);
 
     for (let x = rect.x + 14; x + 8 < rect.x + rect.w - 10; x += 34) {
+      ctx.fillStyle = 'rgba(8, 10, 8, 0.9)';
+      ctx.fillRect(x - 1, rect.y + rect.h + 3, 10, 8);
       ctx.fillStyle = building.accent;
       ctx.fillRect(x, rect.y + rect.h + 4, 8, 6);
     }
 
-    ctx.fillStyle = 'rgba(5, 7, 5, 0.95)';
-    ctx.fillRect(rect.x + rect.w / 2 - 7, rect.y + rect.h + 1, 14, band - 2);
+    const doorX = rect.x + rect.w / 2;
+    ctx.fillStyle = 'rgba(90, 80, 64, 0.55)';
+    ctx.fillRect(doorX - 9, rect.y + rect.h, 18, band);
+    ctx.fillStyle = 'rgba(5, 7, 5, 0.96)';
+    ctx.fillRect(doorX - 7, rect.y + rect.h + 2, 14, band - 3);
   }
 
   drawWindows(ctx, building);
