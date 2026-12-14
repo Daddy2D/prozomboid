@@ -527,6 +527,7 @@ function drawLot(ctx: CanvasRenderingContext2D, cell: CityCell): void {
 
   ctx.fillStyle = sidewalk;
   ctx.fillRect(x - 10, y - 10, LOT + 20, LOT + 20);
+  tilePatterns.overlay(ctx, 'curb', x - 10, y - 10, LOT + 20, LOT + 20, 0.85);
 
   ctx.fillStyle = cell.ground;
   ctx.fillRect(x, y, LOT, LOT);
@@ -668,6 +669,11 @@ function drawBuilding(ctx: CanvasRenderingContext2D, building: Building): void {
   ctx.fillStyle = shadow;
   for (const rect of building.rects) {
     ctx.fillRect(rect.x + 7, rect.y + 9, rect.w, rect.h);
+  }
+
+  for (const rect of building.rects) {
+    ctx.fillStyle = 'rgba(6, 9, 6, 0.85)';
+    ctx.fillRect(rect.x - 3, rect.y - 3, rect.w + 6, rect.h + 6);
   }
 
   for (const rect of building.rects) {
