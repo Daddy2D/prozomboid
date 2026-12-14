@@ -1,6 +1,7 @@
 import { COLORS } from '@/app/config';
 import { characterSprites } from '@/render/characterSprites';
 import { pixelFx } from '@/render/pixelFx';
+import { tilePatterns } from '@/render/tilePatterns';
 import { bufferSize, snapToPixel, worldScale } from '@/render/pixelScale';
 import type { Entity, World } from '@/core/ecs/World';
 import type { GraphicsQuality, Language } from '@/core/settings';
@@ -80,6 +81,7 @@ export class Renderer {
     this.worldCtx = worldContext;
     this.worldCtx.imageSmoothingEnabled = false;
     characterSprites.preload(['player', 'zombie', 'boss']);
+    tilePatterns.preload();
     pixelFx.preload([
       'bullet-impact',
       'collect-burst',

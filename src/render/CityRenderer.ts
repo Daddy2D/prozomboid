@@ -1,4 +1,5 @@
 import type { City, CityCell, Building } from '@/game/city/City';
+import { tilePatterns } from '@/render/tilePatterns';
 import { CITY_LAYOUT } from '@/game/city/City';
 
 const { cell: CELL, road: ROAD, lotSize: LOT, tile: TILE } = CITY_LAYOUT;
@@ -65,6 +66,7 @@ export function drawCity(
   // them first keeps that ordering now that cells are composited as images.
   drawRoadMarkings(ctx, left, top, right, bottom);
   drawCoordinateLabels(ctx, left, top, right, bottom);
+  tilePatterns.overlay(ctx, 'asphalt', left, top, right - left, bottom - top, 0.55);
 
   // Connectors deliberately bridge into the neighbouring cell, so they are
   // drawn outside the per-cell cache instead of being clipped by its bounds.
@@ -145,6 +147,15 @@ function paintCell(
   detail: boolean,
 ): void {
   drawLot(ctx, cell);
+  tilePatterns.overlay(
+    ctx,
+    'pavement',
+    cell.x + ROAD,
+    cell.y + ROAD,
+    LOT,
+    LOT,
+    0.4,
+  );
   if (detail) drawStreetProps(ctx, cell);
   drawBiomeProps(ctx, cell);
   if (cell.kind === 'park') drawPark(ctx, cell);
@@ -617,6 +628,7 @@ function drawCoordinateLabels(
 function drawPark(ctx: CanvasRenderingContext2D, cell: CityCell): void {
   const baseX = cell.x + ROAD;
   const baseY = cell.y + ROAD;
+  tilePatterns.overlay(ctx, 'grass', baseX, baseY, LOT, LOT, 0.5);
   const seed = (Math.abs(cell.cx * 73856093) ^ Math.abs(cell.cy * 19349663)) >>> 0;
 
   for (let i = 0; i < 5; i += 1) {
@@ -661,6 +673,7 @@ function drawBuilding(ctx: CanvasRenderingContext2D, building: Building): void {
   for (const rect of building.rects) {
     ctx.fillStyle = building.roof;
     ctx.fillRect(rect.x, rect.y, rect.w, rect.h);
+    tilePatterns.overlay(ctx, 'roof', rect.x, rect.y, rect.w, rect.h, 0.5);
   }
 
   ctx.lineWidth = 2;
