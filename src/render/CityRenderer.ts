@@ -549,24 +549,40 @@ function drawRoadMarkings(
   const maxCellY = Math.floor(bottom / CELL) + 1;
 
   ctx.save();
-  ctx.strokeStyle = 'rgba(200, 190, 140, 0.13)';
-  ctx.lineWidth = 2;
-  ctx.setLineDash([16, 22]);
-
   for (let cx = minCellX; cx <= maxCellX; cx += 1) {
     const x = cx * CELL + ROAD / 2;
-    ctx.beginPath();
-    ctx.moveTo(x, top - 40);
-    ctx.lineTo(x, bottom + 40);
-    ctx.stroke();
+    tilePatterns.overlay(ctx, 'dashV', x - 16, top - 40, 32, bottom - top + 80, 0.5);
   }
 
   for (let cy = minCellY; cy <= maxCellY; cy += 1) {
     const y = cy * CELL + ROAD / 2;
-    ctx.beginPath();
-    ctx.moveTo(left - 40, y);
-    ctx.lineTo(right + 40, y);
-    ctx.stroke();
+    tilePatterns.overlay(ctx, 'dash', left - 40, y - 16, right - left + 80, 32, 0.5);
+  }
+
+  // Pedestrian crossings on both roads just past each intersection.
+  for (let cx = minCellX; cx <= maxCellX; cx += 1) {
+    for (let cy = minCellY; cy <= maxCellY; cy += 1) {
+      const ix = cx * CELL;
+      const iy = cy * CELL;
+      tilePatterns.overlay(
+        ctx,
+        'crosswalk',
+        ix + ROAD + 10,
+        iy + 6,
+        40,
+        ROAD - 12,
+        0.45,
+      );
+      tilePatterns.overlay(
+        ctx,
+        'crosswalkV',
+        ix + 6,
+        iy + ROAD + 10,
+        ROAD - 12,
+        40,
+        0.45,
+      );
+    }
   }
 
   ctx.restore();

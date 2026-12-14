@@ -6,7 +6,16 @@
 
 const TILE_URL = 'tiles/tiles.json';
 
-type TileName = 'asphalt' | 'pavement' | 'roof' | 'grass' | 'curb';
+type TileName =
+  | 'asphalt'
+  | 'pavement'
+  | 'roof'
+  | 'grass'
+  | 'curb'
+  | 'dash'
+  | 'dashV'
+  | 'crosswalk'
+  | 'crosswalkV';
 
 interface TileFrame {
   frame: { x: number; y: number; w: number; h: number };
