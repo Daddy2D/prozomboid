@@ -6,7 +6,7 @@
     "trimmed": false,
     "spriteSourceSize": { "x": 0, "y": 0, "w": 16, "h": 16 },
     "sourceSize": { "w": 16, "h": 16 },
-    "duration": 100
+    "duration": 140
    },
    {
     "filename": "zombie 1.aseprite",
@@ -15,7 +15,25 @@
     "trimmed": false,
     "spriteSourceSize": { "x": 0, "y": 0, "w": 16, "h": 16 },
     "sourceSize": { "w": 16, "h": 16 },
-    "duration": 170
+    "duration": 140
+   },
+   {
+    "filename": "zombie 2.aseprite",
+    "frame": { "x": 32, "y": 0, "w": 16, "h": 16 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 16, "h": 16 },
+    "sourceSize": { "w": 16, "h": 16 },
+    "duration": 140
+   },
+   {
+    "filename": "zombie 3.aseprite",
+    "frame": { "x": 48, "y": 0, "w": 16, "h": 16 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 16, "h": 16 },
+    "sourceSize": { "w": 16, "h": 16 },
+    "duration": 140
    }
  ],
  "meta": {
@@ -23,10 +41,10 @@
   "version": "1.3.18.6-x64",
   "image": "zombie.png",
   "format": "RGBA8888",
-  "size": { "w": 32, "h": 16 },
+  "size": { "w": 64, "h": 16 },
   "scale": "1",
   "frameTags": [
-   { "name": "walk", "from": 0, "to": 1, "direction": "forward", "color": "#000000ff" }
+   { "name": "walk", "from": 0, "to": 3, "direction": "forward", "color": "#000000ff" }
   ]
  }
 }

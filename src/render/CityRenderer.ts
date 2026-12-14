@@ -568,25 +568,6 @@ function drawRoadMarkings(
     for (let cy = minCellY; cy <= maxCellY; cy += 1) {
       const ix = cx * CELL;
       const iy = cy * CELL;
-      tilePatterns.overlay(
-        ctx,
-        'crosswalk',
-        ix + ROAD + 10,
-        iy + 6,
-        40,
-        ROAD - 12,
-        0.45,
-      );
-      tilePatterns.overlay(
-        ctx,
-        'crosswalkV',
-        ix + 6,
-        iy + ROAD + 10,
-        ROAD - 12,
-        40,
-        0.45,
-      );
-
       const hash = ((cx * 73856093) ^ (cy * 19349663)) >>> 0;
       if ((hash & 3) === 0) {
         tilePatterns.overlay(ctx, 'manhole', ix + ROAD + 48, iy + ROAD / 2 - 16, 32, 32, 0.85);
