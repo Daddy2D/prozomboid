@@ -697,6 +697,7 @@ function makeBuilding(
   cellX: number,
   cellY: number,
   kind: BuildingKind,
+  biome: BiomeId,
   group: RectGroup,
   id: number,
   rng: Random,
@@ -732,7 +733,8 @@ function makeBuilding(
     h: rect.h,
   }));
 
-  const palette = PALETTES[kind];
+  const palette =
+    biome === 'center' ? PALETTES[kind] : BIOMES[biome].roofs;
   return {
     id,
     kind,
@@ -944,7 +946,7 @@ export class City {
 
     groups.forEach((group, index) => {
       const buildingKind = buildingKindFor(kind, group, groups.length);
-      buildings.push(makeBuilding(x, y, buildingKind, group, index, rng));
+      buildings.push(makeBuilding(x, y, buildingKind, biome, group, index, rng));
     });
 
     return {

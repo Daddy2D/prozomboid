@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { CITY } from '@/app/config';
+import { BIOMES } from './biomes';
 import { City, type Building } from './City';
 
 function buildingsOf(city: City): Building[] {
@@ -28,6 +29,20 @@ describe('City', () => {
       }));
 
     expect(shape(first)).toEqual(shape(second));
+  });
+
+  it('красит крыши по палитре биома', () => {
+    const city = new City(7);
+    city.ensureAround(-1400, -1400, 1600);
+    const cells = city
+      .collectVisible(-3000, -3000, 200, 200, [])
+      .filter((cell) => cell.biome !== 'center' && cell.buildings.length > 0);
+    expect(cells.length).toBeGreaterThan(0);
+    for (const cell of cells) {
+      for (const building of cell.buildings) {
+        expect(BIOMES[cell.biome].roofs).toContain(building.roof);
+      }
+    }
   });
 
   it('keeps every footprint on the tile grid inside its city lot', () => {

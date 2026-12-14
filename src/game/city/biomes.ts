@@ -12,6 +12,8 @@ export interface BiomeDef {
   centerX: number;
   centerY: number;
   ground: string;
+  /** Roof colours used by every building in this biome. */
+  roofs: readonly string[];
 }
 
 /**
@@ -25,6 +27,7 @@ export const BIOMES: Record<BiomeId, BiomeDef> = {
     centerX: 0,
     centerY: 0,
     ground: '#161814',
+    roofs: ['#3d312b', '#463a31', '#352c27'],
   },
   industrial: {
     id: 'industrial',
@@ -32,6 +35,7 @@ export const BIOMES: Record<BiomeId, BiomeDef> = {
     centerX: -1400,
     centerY: -1400,
     ground: '#191815',
+    roofs: ['#3a2f28', '#4a3a2e', '#2f3330', '#5a4636'],
   },
   metro: {
     id: 'metro',
@@ -39,6 +43,7 @@ export const BIOMES: Record<BiomeId, BiomeDef> = {
     centerX: 1400,
     centerY: -1400,
     ground: '#12161a',
+    roofs: ['#232a33', '#2f3a45', '#1e2630'],
   },
   cemetery: {
     id: 'cemetery',
@@ -46,6 +51,7 @@ export const BIOMES: Record<BiomeId, BiomeDef> = {
     centerX: -1400,
     centerY: 1400,
     ground: '#141814',
+    roofs: ['#2a2f27', '#3a4036', '#242822'],
   },
   quarantine: {
     id: 'quarantine',
@@ -53,6 +59,7 @@ export const BIOMES: Record<BiomeId, BiomeDef> = {
     centerX: 1400,
     centerY: 1400,
     ground: '#191a12',
+    roofs: ['#3a3a22', '#47472a', '#333420'],
   },
   harbor: {
     id: 'harbor',
@@ -60,6 +67,7 @@ export const BIOMES: Record<BiomeId, BiomeDef> = {
     centerX: -2800,
     centerY: 0,
     ground: '#10161a',
+    roofs: ['#203038', '#2b4048', '#1b2a30'],
   },
 };
 
