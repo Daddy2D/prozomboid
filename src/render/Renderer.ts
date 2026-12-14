@@ -1,4 +1,5 @@
 import { COLORS, PLAYER } from '@/app/config';
+import { pixelFx } from '@/render/pixelFx';
 import type { Entity, World } from '@/core/ecs/World';
 import type { GraphicsQuality, Language } from '@/core/settings';
 import {
@@ -64,6 +65,7 @@ export class Renderer {
     const context = canvas.getContext('2d');
     if (!context) throw new Error('Canvas 2D is not supported in this browser');
     this.ctx = context;
+    pixelFx.preload(['bullet-impact', 'collect-burst', 'cartoon-pow']);
 
     window.addEventListener('resize', this.handleResize);
     if (typeof ResizeObserver !== 'undefined') {

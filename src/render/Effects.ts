@@ -2,6 +2,7 @@
  * Cosmetic VFX layer. Particles and floating combat text are intentionally
  * outside the ECS: they never affect gameplay and can be capped/dropped freely.
  */
+import { pixelFx } from '@/render/pixelFx';
 interface Particle {
   x: number;
   y: number;
@@ -74,9 +75,24 @@ export class Effects {
     this.texts.length = 0;
     this.shockwaves.length = 0;
     this.pendingDamage.clear();
+    pixelFx.clear();
+  }
+
+  /** Pixel-art sprites from pixelfx; assets may still be loading, then no-op. */
+  gunHit(x: number, y: number): void {
+    pixelFx.spawn('bullet-impact', x, y, 0.45);
+  }
+
+  pickupBurst(x: number, y: number): void {
+    pixelFx.spawn('collect-burst', x, y, 0.4);
+  }
+
+  bigPow(x: number, y: number): void {
+    pixelFx.spawn('cartoon-pow', x, y, 0.55);
   }
 
   update(dt: number): void {
+    pixelFx.update(dt);
     for (let i = this.shockwaves.length - 1; i >= 0; i -= 1) {
       const wave = this.shockwaves[i];
       wave.life -= dt;
@@ -285,6 +301,10 @@ export class Effects {
       ctx.arc(particle.x, particle.y, particle.size, 0, Math.PI * 2);
       ctx.fill();
     }
+
+    // Sprite effects sit over particles but under damage text.
+    ctx.globalAlpha = 1;
+    pixelFx.draw(ctx);
 
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';

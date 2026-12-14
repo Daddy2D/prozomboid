@@ -652,7 +652,22 @@ export class Game {
 
       this.simulation.events.drain(this.eventQueue);
       for (const event of this.eventQueue) {
-        if (event.type === 'pickup') this.signalTutorial('picked');
+        if (event.type === 'pickup') {
+          this.signalTutorial('picked');
+          if (event.x !== undefined && event.y !== undefined) {
+            this.simulation.effects.pickupBurst(event.x, event.y);
+          }
+        }
+        if (event.type === 'hit') {
+          if (event.x !== undefined && event.y !== undefined) {
+            this.simulation.effects.gunHit(event.x, event.y);
+          }
+        }
+        if (event.type === 'explosion') {
+          if (event.x !== undefined && event.y !== undefined) {
+            this.simulation.effects.bigPow(event.x, event.y);
+          }
+        }
         if (event.type === 'bossSpawn') this.audio.playMusic('boss');
         if (event.type === 'bossReward') {
           this.saveStore.addChevron();
