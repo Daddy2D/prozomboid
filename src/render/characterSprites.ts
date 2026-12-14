@@ -19,6 +19,13 @@ interface SheetFrame {
 interface Sheet {
   image: HTMLImageElement;
   frames: SheetFrame[];
+  tags: Map<string, { from: number; to: number }>;
+}
+
+export interface DrawOptions {
+  tint?: string;
+  tag?: string;
+  flip?: boolean;
 }
 
 /** Base colours of the zombie sheet that get remapped per enemy type. */
@@ -91,32 +98,41 @@ class CharacterSprites {
     feetY: number,
     worldSize: number,
     time: number,
-    tint?: string,
+    options: DrawOptions = {},
   ): boolean {
     const sheet = this.sheets.get(id);
     if (!sheet) return false;
-    const image = tint ? this.tint(id, sheet, tint) : sheet.image;
+    const image = options.tint ? this.tint(id, sheet, options.tint) : sheet.image;
 
-    const durations = sheet.frames.map((frame) => frame.duration || 100);
-    const index = frameAt(time, durations, sheet.frames.length);
-    const frame = sheet.frames[index].frame;
+    const tag = options.tag ? sheet.tags.get(options.tag) : undefined;
+    const from = tag?.from ?? 0;
+    const to = tag?.to ?? sheet.frames.length - 1;
+    const slice = sheet.frames.slice(from, to + 1);
+    if (slice.length === 0) return false;
+    const durations = slice.map((frame) => frame.duration || 100);
+    const index = frameAt(time, durations, slice.length);
+    const frame = slice[index].frame;
     const scale = worldSize / frame.h;
     const width = frame.w * scale;
     const height = frame.h * scale;
 
     const smoothing = ctx.imageSmoothingEnabled;
     ctx.imageSmoothingEnabled = false;
+    ctx.save();
+    ctx.translate(Math.round(x), 0);
+    if (options.flip) ctx.scale(-1, 1);
     ctx.drawImage(
       image,
       frame.x,
       frame.y,
       frame.w,
       frame.h,
-      Math.round(x - width / 2),
+      -Math.round(width / 2),
       Math.round(feetY - height),
       Math.round(width),
       Math.round(height),
     );
+    ctx.restore();
     ctx.imageSmoothingEnabled = smoothing;
     return true;
   }
@@ -176,7 +192,10 @@ class CharacterSprites {
         if (!response.ok) throw new Error(`sprite ${id}: ${response.status}`);
         return response.json() as Promise<{
           frames?: SheetFrame[];
-          meta?: { image?: string };
+          meta?: {
+            image?: string;
+            frameTags?: Array<{ name?: string; from?: number; to?: number }>;
+          };
         }>;
       })
       .then(
@@ -188,7 +207,15 @@ class CharacterSprites {
             }
             const image = new Image();
             image.onload = () => {
-              this.sheets.set(id, { image, frames: data.frames ?? [] });
+              const tags = new Map<string, { from: number; to: number }>();
+              for (const tag of data.meta?.frameTags ?? []) {
+                if (!tag.name) continue;
+                tags.set(tag.name, {
+                  from: Math.max(0, tag.from ?? 0),
+                  to: Math.min((data.frames?.length ?? 1) - 1, tag.to ?? 0),
+                });
+              }
+              this.sheets.set(id, { image, frames: data.frames ?? [], tags });
               resolve();
             };
             image.onerror = () => reject(new Error(`sprite ${id}: image`));

@@ -46,6 +46,7 @@ export function movementSystem(
       playerTag.speed * run.stats.speedMul * slow * water * edge;
     playerVelocity.x = inputX * speed;
     playerVelocity.y = inputY * speed;
+    if (inputX !== 0) run.facingX = Math.sign(inputX);
     if (run.time < run.knockbackUntil) {
       const strength = Math.max(
         0,

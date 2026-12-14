@@ -652,6 +652,9 @@ export class Game {
 
       this.simulation.events.drain(this.eventQueue);
       for (const event of this.eventQueue) {
+        if (event.type === 'shoot') {
+          this.simulation.run.attackUntil = this.simulation.run.time + 0.18;
+        }
         if (event.type === 'pickup') {
           this.signalTutorial('picked');
           if (event.x !== undefined && event.y !== undefined) {

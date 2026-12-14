@@ -339,6 +339,10 @@ export class Renderer {
       y + radius * 0.95,
       radius * 3.0,
       run.time,
+      {
+        tag: run.time < run.attackUntil ? 'fire' : 'walk',
+        flip: run.facingX < 0,
+      },
     );
     if (!drawn) {
       ctx.fillStyle = COLORS.player;
@@ -391,7 +395,7 @@ export class Renderer {
         y + radius * 0.95,
         radius * 3.1,
         performance.now() / 1000,
-        color,
+        { tint: color },
       )
     ) {
       if (flashing) {

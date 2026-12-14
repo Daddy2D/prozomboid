@@ -196,6 +196,10 @@ export class RunState {
 
   playerInvulnUntil = 0;
   hitFlash = 0;
+  /** Last horizontal facing, 1 = right; used to flip character sprites. */
+  facingX = 1;
+  /** Until this time the player shows the fire pose. */
+  attackUntil = 0;
   shake = 0;
   /** Development-only toggle, reset every run. */
   devInvincible = false;
